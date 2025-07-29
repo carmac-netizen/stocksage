@@ -125,6 +125,42 @@ async function seed() {
       strategy: "Value-oriented long/short equity strategy with focus on fundamental analysis and short selling.",
       topSector: "Technology",
       recentMoves: "Increased value tech positions, maintained short bias on overvalued growth"
+    },
+    {
+      id: "fink-1",
+      name: "Larry Fink",
+      company: "BlackRock",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face",
+      aum: "$11.6T",
+      tenYearReturn: "+9.2%",
+      holdingsCount: 1400,
+      strategy: "Passive index investing with focus on ETF innovation, infrastructure, and sustainable investing across all asset classes.",
+      topSector: "Technology",
+      recentMoves: "Record $390B ETF inflows, launched Bitcoin ETF, expanding infrastructure investments"
+    },
+    {
+      id: "buckley-1",
+      name: "Tim Buckley",
+      company: "Vanguard",
+      avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face",
+      aum: "$10.4T",
+      tenYearReturn: "+8.7%",
+      holdingsCount: 500,
+      strategy: "Low-cost index fund investing with emphasis on long-term wealth building and investor-owned mutual structure.",
+      topSector: "Technology",
+      recentMoves: "Dominating ETF market with 30.1% share, focus on ESG and target-date funds"
+    },
+    {
+      id: "hooley-1",
+      name: "Ron O'Hanley",
+      company: "State Street Global Advisors",
+      avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=50&h=50&fit=crop&crop=face",
+      aum: "$4.37T",
+      tenYearReturn: "+8.5%",
+      holdingsCount: 100,
+      strategy: "ETF-first approach with SPDR brand leadership, sector-specific exposure, and institutional asset management.",
+      topSector: "Technology",
+      recentMoves: "SPY remains largest ETF at $655B, launched new derivative income and EM ex-China ETFs"
     }
   ];
 
@@ -206,7 +242,16 @@ async function seed() {
     { id: "holding-6", investorId: "griffin-1", stockId: "msft-1", shares: "1.5M shares" },
     { id: "holding-7", investorId: "tepper-1", stockId: "googl-1", shares: "850K shares" },
     { id: "holding-8", investorId: "druckenmiller-1", stockId: "tsla-1", shares: "420K shares" },
-    { id: "holding-9", investorId: "cohen-1", stockId: "tsla-1", shares: "290K shares" }
+    { id: "holding-9", investorId: "cohen-1", stockId: "tsla-1", shares: "290K shares" },
+    { id: "holding-10", investorId: "fink-1", stockId: "aapl-1", shares: "1.1B shares" },
+    { id: "holding-11", investorId: "fink-1", stockId: "nvda-1", shares: "312M shares" },
+    { id: "holding-12", investorId: "fink-1", stockId: "msft-1", shares: "788M shares" },
+    { id: "holding-13", investorId: "buckley-1", stockId: "aapl-1", shares: "1.3B shares" },
+    { id: "holding-14", investorId: "buckley-1", stockId: "msft-1", shares: "925M shares" },
+    { id: "holding-15", investorId: "buckley-1", stockId: "nvda-1", shares: "285M shares" },
+    { id: "holding-16", investorId: "hooley-1", stockId: "nvda-1", shares: "156M shares" },
+    { id: "holding-17", investorId: "hooley-1", stockId: "msft-1", shares: "445M shares" },
+    { id: "holding-18", investorId: "hooley-1", stockId: "aapl-1", shares: "658M shares" }
   ];
 
   await db.insert(holdings).values(holdingData).onConflictDoNothing();
@@ -254,6 +299,34 @@ async function seed() {
       stockSymbol: "TSLA",
       action: "Added",
       shares: "+290K shares"
+    },
+    {
+      id: "activity-7",
+      investorId: "fink-1",
+      stockSymbol: "NVDA",
+      action: "Added",
+      shares: "+45M shares"
+    },
+    {
+      id: "activity-8",
+      investorId: "fink-1",
+      stockSymbol: "BTC",
+      action: "Added",
+      shares: "+890K Bitcoin"
+    },
+    {
+      id: "activity-9",
+      investorId: "buckley-1",
+      stockSymbol: "AAPL",
+      action: "Added",
+      shares: "+25M shares"
+    },
+    {
+      id: "activity-10",
+      investorId: "hooley-1",
+      stockSymbol: "NVDA",
+      action: "Added",
+      shares: "+18M shares"
     }
   ];
 
