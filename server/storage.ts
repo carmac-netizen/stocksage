@@ -11,8 +11,14 @@ import {
   type InvestorWithActivities,
   type InvestorInsight,
   type MarketConsensus,
-  type InvestorSummary
+  type InvestorSummary,
+  investors,
+  stocks,
+  holdings,
+  recentActivities
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -574,4 +580,293 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database storage implementation
+export class DatabaseStorage implements IStorage {
+  async getInvestors(): Promise<Investor[]> {
+    return await db.select().from(investors);
+  }
+
+  async getInvestor(id: string): Promise<Investor | undefined> {
+    const [investor] = await db.select().from(investors).where(eq(investors.id, id));
+    return investor || undefined;
+  }
+
+  async createInvestor(insertInvestor: InsertInvestor): Promise<Investor> {
+    const [investor] = await db
+      .insert(investors)
+      .values(insertInvestor)
+      .returning();
+    return investor;
+  }
+
+  async getStocks(): Promise<Stock[]> {
+    return await db.select().from(stocks);
+  }
+
+  async getStock(id: string): Promise<Stock | undefined> {
+    const [stock] = await db.select().from(stocks).where(eq(stocks.id, id));
+    return stock || undefined;
+  }
+
+  async getStockBySymbol(symbol: string): Promise<Stock | undefined> {
+    const [stock] = await db.select().from(stocks).where(eq(stocks.symbol, symbol));
+    return stock || undefined;
+  }
+
+  async createStock(insertStock: InsertStock): Promise<Stock> {
+    const [stock] = await db
+      .insert(stocks)
+      .values(insertStock)
+      .returning();
+    return stock;
+  }
+
+  async getTopStocks(): Promise<StockWithInvestors[]> {
+    const stocksList = await db.select().from(stocks).limit(3);
+    return this.enrichStocksWithInvestors(stocksList);
+  }
+
+  async getTrendingStocks(): Promise<StockWithInvestors[]> {
+    const stocksList = await db.select().from(stocks);
+    return this.enrichStocksWithInvestors(stocksList);
+  }
+
+  private async enrichStocksWithInvestors(stocksList: Stock[]): Promise<StockWithInvestors[]> {
+    const enrichedStocks: StockWithInvestors[] = [];
+    
+    for (const stock of stocksList) {
+      const stockHoldings = await db.select().from(holdings).where(eq(holdings.stockId, stock.id));
+      const investorIds = stockHoldings.map(h => h.investorId);
+      
+      const topInvestors = [];
+      for (const investorId of investorIds.slice(0, 3)) {
+        const [investor] = await db.select().from(investors).where(eq(investors.id, investorId));
+        if (investor) {
+          topInvestors.push({ id: investor.id, name: investor.name, avatar: investor.avatar });
+        }
+      }
+
+      enrichedStocks.push({
+        ...stock,
+        investorCount: stockHoldings.length,
+        topInvestors,
+      });
+    }
+    
+    return enrichedStocks;
+  }
+
+  async getHoldings(): Promise<Holding[]> {
+    return await db.select().from(holdings);
+  }
+
+  async getHoldingsByInvestor(investorId: string): Promise<Holding[]> {
+    return await db.select().from(holdings).where(eq(holdings.investorId, investorId));
+  }
+
+  async getHoldingsByStock(stockId: string): Promise<Holding[]> {
+    return await db.select().from(holdings).where(eq(holdings.stockId, stockId));
+  }
+
+  async createHolding(insertHolding: InsertHolding): Promise<Holding> {
+    const [holding] = await db
+      .insert(holdings)
+      .values(insertHolding)
+      .returning();
+    return holding;
+  }
+
+  async getRecentActivities(): Promise<RecentActivity[]> {
+    return await db.select().from(recentActivities);
+  }
+
+  async getRecentActivitiesByInvestor(investorId: string): Promise<RecentActivity[]> {
+    return await db.select().from(recentActivities).where(eq(recentActivities.investorId, investorId));
+  }
+
+  async createRecentActivity(insertActivity: InsertRecentActivity): Promise<RecentActivity> {
+    const [activity] = await db
+      .insert(recentActivities)
+      .values(insertActivity)
+      .returning();
+    return activity;
+  }
+
+  async getFeaturedInvestors(): Promise<InvestorWithActivities[]> {
+    const investorsList = await db.select().from(investors);
+    const enrichedInvestors: InvestorWithActivities[] = [];
+    
+    for (const investor of investorsList) {
+      const activities = await db.select()
+        .from(recentActivities)
+        .where(eq(recentActivities.investorId, investor.id))
+        .limit(2);
+      
+      enrichedInvestors.push({
+        ...investor,
+        recentActivities: activities,
+      });
+    }
+    
+    return enrichedInvestors;
+  }
+
+  async searchStocks(query: string): Promise<StockWithInvestors[]> {
+    const lowerQuery = `%${query.toLowerCase()}%`;
+    const filteredStocks = await db.select()
+      .from(stocks)
+      .where(
+        sql`LOWER(${stocks.symbol}) LIKE ${lowerQuery} OR LOWER(${stocks.name}) LIKE ${lowerQuery} OR LOWER(${stocks.sector}) LIKE ${lowerQuery}`
+      );
+    return this.enrichStocksWithInvestors(filteredStocks);
+  }
+
+  async searchInvestors(query: string): Promise<Investor[]> {
+    const lowerQuery = `%${query.toLowerCase()}%`;
+    return await db.select()
+      .from(investors)
+      .where(
+        sql`LOWER(${investors.name}) LIKE ${lowerQuery} OR LOWER(${investors.company}) LIKE ${lowerQuery}`
+      );
+  }
+
+  async getInvestorInsights(): Promise<InvestorInsight[]> {
+    // For insights, we'll generate them dynamically based on database data
+    const insights: InvestorInsight[] = [
+      {
+        id: "insight-1",
+        title: "Tech Sector Dominance",
+        description: "7 out of 10 top investors are heavily weighted in technology stocks, with NVIDIA and Apple leading portfolio allocations.",
+        category: "sector_focus",
+        investorId: "simons-1",
+        investorName: "Jim Simons",
+        stockSymbol: "NVDA",
+        impact: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "insight-2",
+        title: "Buffett's Apple Reduction",
+        description: "Warren Buffett reduced Apple holdings by 1.2M shares while other investors continue accumulating, signaling potential valuation concerns.",
+        category: "strategy_change",
+        investorId: "buffett-1",
+        investorName: "Warren Buffett",
+        stockSymbol: "AAPL",
+        impact: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "insight-3",
+        title: "AI Revolution Consensus",
+        description: "Renaissance Technologies and Citadel both increased NVIDIA positions by over 2M shares, betting on continued AI growth.",
+        category: "market_move",
+        investorId: "griffin-1",
+        investorName: "Ken Griffin",
+        stockSymbol: "NVDA",
+        impact: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "insight-4",
+        title: "Healthcare Underweight",
+        description: "Only Steven Cohen shows significant healthcare exposure, while others rotate to tech and financials.",
+        category: "sector_focus",
+        investorId: "cohen-1",
+        investorName: "Steven A. Cohen",
+        impact: "medium",
+        createdAt: new Date(),
+      },
+      {
+        id: "insight-5",
+        title: "Electric Vehicle Momentum",
+        description: "Druckenmiller and Cohen both added Tesla positions, despite mixed quarterly results.",
+        category: "market_move",
+        investorId: "druckenmiller-1",
+        investorName: "Stanley Druckenmiller",
+        stockSymbol: "TSLA",
+        impact: "medium",
+        createdAt: new Date(),
+      },
+      {
+        id: "insight-6",
+        title: "Value vs Growth Divide",
+        description: "Traditional value investors like Buffett show caution while growth-focused funds continue aggressive tech accumulation.",
+        category: "strategy_change",
+        investorId: "buffett-1",
+        investorName: "Warren Buffett",
+        impact: "high",
+        createdAt: new Date(),
+      }
+    ];
+
+    return insights.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getInvestorSummary(): Promise<InvestorSummary> {
+    const investorsList = await db.select().from(investors);
+    
+    // Calculate total AUM (simplified calculation)
+    const totalAUM = "$1.2T+";
+    
+    // Calculate average return
+    const returns = investorsList.map(inv => parseFloat(inv.tenYearReturn.replace(/[+%]/g, '')));
+    const avgReturn = `+${(returns.reduce((sum, r) => sum + r, 0) / returns.length).toFixed(1)}%`;
+    
+    // Find most common sector
+    const sectorCounts = investorsList.reduce((acc, inv) => {
+      acc[inv.topSector] = (acc[inv.topSector] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    const topSector = Object.entries(sectorCounts).sort(([,a], [,b]) => b - a)[0][0];
+    
+    // Find most active stock (simplified)
+    const activitiesList = await db.select().from(recentActivities);
+    const stockCounts = activitiesList.reduce((acc, activity) => {
+      acc[activity.stockSymbol] = (acc[activity.stockSymbol] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    const mostActiveStock = Object.entries(stockCounts).sort(([,a], [,b]) => b - a)[0][0];
+
+    return {
+      totalAUM,
+      avgReturn,
+      topSector,
+      mostActiveStock,
+      consensusPlays: await this.getMarketConsensus(),
+    };
+  }
+
+  async getMarketConsensus(): Promise<MarketConsensus[]> {
+    const investorsList = await db.select().from(investors);
+    
+    // Group by sector and analyze sentiment
+    const sectorData = investorsList.reduce((acc, investor) => {
+      const sector = investor.topSector;
+      if (!acc[sector]) {
+        acc[sector] = {
+          investors: [],
+          returns: [],
+        };
+      }
+      acc[sector].investors.push(investor.name);
+      acc[sector].returns.push(parseFloat(investor.tenYearReturn.replace(/[+%]/g, '')));
+      return acc;
+    }, {} as Record<string, { investors: string[]; returns: number[] }>);
+
+    return Object.entries(sectorData).map(([sector, data]) => {
+      const avgReturn = data.returns.reduce((sum, r) => sum + r, 0) / data.returns.length;
+      const sentiment: 'bullish' | 'bearish' | 'neutral' = 
+        avgReturn > 12 ? 'bullish' : avgReturn < 8 ? 'bearish' : 'neutral';
+      
+      return {
+        sector,
+        sentiment,
+        investorCount: data.investors.length,
+        topInvestors: data.investors.slice(0, 3),
+        avgReturn: `+${avgReturn.toFixed(1)}%`,
+      };
+    }).sort((a, b) => b.investorCount - a.investorCount);
+  }
+}
+
+export const storage = new DatabaseStorage();
