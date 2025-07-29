@@ -5,6 +5,7 @@ import TopStockPicks from "@/components/top-stock-picks";
 import FeaturedInvestors from "@/components/featured-investors";
 import TrendingStocks from "@/components/trending-stocks";
 import InsightCards from "@/components/insight-cards";
+import InvestorInsights from "@/components/investor-insights";
 import Footer from "@/components/footer";
 
 export default function Dashboard() {
@@ -28,6 +29,7 @@ export default function Dashboard() {
         <HeroSection onSearch={handleSearch} onFilterChange={handleFilterChange} />
         <TopStockPicks />
         <FeaturedInvestors />
+        <InvestorInsights />
         <TrendingStocks />
         <InsightCards />
       </main>

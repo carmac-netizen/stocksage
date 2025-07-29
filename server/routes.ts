@@ -129,6 +129,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Investor insights endpoints
+  app.get("/api/insights", async (_req, res) => {
+    try {
+      const insights = await storage.getInvestorInsights();
+      res.json(insights);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch investor insights" });
+    }
+  });
+
+  app.get("/api/insights/summary", async (_req, res) => {
+    try {
+      const summary = await storage.getInvestorSummary();
+      res.json(summary);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch investor summary" });
+    }
+  });
+
+  app.get("/api/insights/consensus", async (_req, res) => {
+    try {
+      const consensus = await storage.getMarketConsensus();
+      res.json(consensus);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch market consensus" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

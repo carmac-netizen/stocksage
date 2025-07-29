@@ -32,20 +32,20 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold mb-4">Features</h4>
             <ul className="space-y-2 text-slate-400">
-              <li><Link href="#"><a className="hover:text-white transition-colors">Investor Tracking</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Portfolio Analysis</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Stock Insights</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Market Trends</a></Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Investor Tracking</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Portfolio Analysis</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Stock Insights</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Market Trends</Link></li>
             </ul>
           </div>
           
           <div>
             <h4 className="font-semibold mb-4">Company</h4>
             <ul className="space-y-2 text-slate-400">
-              <li><Link href="#"><a className="hover:text-white transition-colors">About Us</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Contact</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Privacy Policy</a></Link></li>
-              <li><Link href="#"><a className="hover:text-white transition-colors">Terms of Service</a></Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">About Us</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Contact</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link href="#" className="hover:text-white transition-colors">Terms of Service</Link></li>
             </ul>
           </div>
         </div>

@@ -30,14 +30,12 @@ export default function Header() {
           
           <nav className="hidden md:flex items-center space-x-8">
             {navItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <a className={`transition-colors ${
-                  location === item.href 
-                    ? "text-primary font-medium border-b-2 border-primary pb-1" 
-                    : "text-slate-600 hover:text-slate-900"
-                }`}>
-                  {item.label}
-                </a>
+              <Link key={item.href} href={item.href} className={`transition-colors ${
+                location === item.href 
+                  ? "text-primary font-medium border-b-2 border-primary pb-1" 
+                  : "text-slate-600 hover:text-slate-900"
+              }`}>
+                {item.label}
               </Link>
             ))}
           </nav>
@@ -57,14 +55,12 @@ export default function Header() {
               <SheetContent side="right" className="w-[300px] sm:w-[400px]">
                 <nav className="flex flex-col space-y-4 mt-8">
                   {navItems.map((item) => (
-                    <Link key={item.href} href={item.href}>
-                      <a className={`text-lg transition-colors ${
-                        location === item.href 
-                          ? "text-primary font-medium" 
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}>
-                        {item.label}
-                      </a>
+                    <Link key={item.href} href={item.href} className={`text-lg transition-colors ${
+                      location === item.href 
+                        ? "text-primary font-medium" 
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}>
+                      {item.label}
                     </Link>
                   ))}
                 </nav>

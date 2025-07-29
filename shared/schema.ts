@@ -83,3 +83,32 @@ export type StockWithInvestors = Stock & {
 export type InvestorWithActivities = Investor & {
   recentActivities: RecentActivity[];
 };
+
+// Top investor insights types
+export type InvestorInsight = {
+  id: string;
+  title: string;
+  description: string;
+  category: 'sector_focus' | 'market_move' | 'strategy_change' | 'performance_alert';
+  investorId: string;
+  investorName: string;
+  stockSymbol?: string;
+  impact: 'high' | 'medium' | 'low';
+  createdAt: Date;
+};
+
+export type MarketConsensus = {
+  sector: string;
+  sentiment: 'bullish' | 'bearish' | 'neutral';
+  investorCount: number;
+  topInvestors: string[];
+  avgReturn: string;
+};
+
+export type InvestorSummary = {
+  totalAUM: string;
+  avgReturn: string;
+  topSector: string;
+  mostActiveStock: string;
+  consensusPlays: MarketConsensus[];
+};
