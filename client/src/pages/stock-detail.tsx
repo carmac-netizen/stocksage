@@ -1,0 +1,179 @@
+import { useParams } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, TrendingUp, TrendingDown } from "lucide-react";
+import { Link } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import Header from "@/components/header";
+import Footer from "@/components/footer";
+import type { Stock } from "@shared/schema";
+
+export default function StockDetail() {
+  const { symbol } = useParams<{ symbol: string }>();
+  
+  const { data: stock, isLoading, error } = useQuery<Stock>({
+    queryKey: ["/api/stocks", symbol],
+    enabled: !!symbol,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-slate-200 rounded mb-4 w-48"></div>
+            <div className="h-64 bg-slate-200 rounded mb-8"></div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-48 bg-slate-200 rounded"></div>
+              ))}
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error || !stock) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Card>
+            <CardContent className="p-8 text-center">
+              <h1 className="text-2xl font-bold text-slate-900 mb-4">Stock Not Found</h1>
+              <p className="text-slate-600 mb-4">
+                The stock with symbol "{symbol}" could not be found.
+              </p>
+              <Link href="/">
+                <Button>Return to Dashboard</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Header />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href="/">
+            <Button variant="ghost" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
+          
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
+                <span className="font-bold text-xl text-slate-600">{stock.symbol}</span>
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-slate-900">{stock.name}</h1>
+                <p className="text-lg text-slate-600">{stock.sector}</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-4xl font-bold text-slate-900">${stock.price}</div>
+              <div className={`text-lg flex items-center justify-end ${
+                stock.isPositive ? "text-success" : "text-danger"
+              }`}>
+                {stock.isPositive ? (
+                  <TrendingUp className="h-5 w-5 mr-1" />
+                ) : (
+                  <TrendingDown className="h-5 w-5 mr-1" />
+                )}
+                <span>{stock.change}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Stock Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Symbol:</span>
+                <span className="font-medium">{stock.symbol}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Sector:</span>
+                <span className="font-medium">{stock.sector}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Consensus:</span>
+                <Badge 
+                  variant="secondary"
+                  className={`${
+                    stock.consensus === "Strong Buy" 
+                      ? "bg-success/10 text-success" 
+                      : stock.consensus === "Buy"
+                      ? "bg-success/10 text-success"
+                      : "bg-warning/10 text-warning"
+                  }`}
+                >
+                  {stock.consensus}
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Price Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Current Price:</span>
+                <span className="font-medium">${stock.price}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Daily Change:</span>
+                <span className={`font-medium ${
+                  stock.isPositive ? "text-success" : "text-danger"
+                }`}>
+                  {stock.change}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Investment Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-600 text-sm">
+                Detailed investment activity and investor holdings data will be displayed here.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>About {stock.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-slate-600">
+              Detailed company information, fundamentals, and analysis would be displayed here. 
+              This would include company description, key metrics, financial data, and investment insights.
+            </p>
+          </CardContent>
+        </Card>
+      </main>
+      <Footer />
+    </div>
+  );
+}

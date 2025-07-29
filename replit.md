@@ -1,0 +1,109 @@
+# Replit.md - Investor Tracking Application
+
+## Overview
+
+This is a full-stack web application for tracking investment portfolios and following legendary investors' holdings. The application allows users to view top stock picks, featured investors, trending stocks, and investment insights. It's built as a modern React SPA with an Express.js backend API and uses PostgreSQL for data persistence.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized production builds
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack React Query for server state management
+- **Styling**: Tailwind CSS with shadcn/ui component library
+- **UI Components**: Radix UI primitives for accessibility and customization
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js framework
+- **Language**: TypeScript with ES modules
+- **API Pattern**: RESTful API with structured endpoints
+- **Middleware**: Custom logging, JSON parsing, and error handling
+- **Development**: Hot module replacement with Vite integration
+
+### Data Storage Solutions
+- **Database**: PostgreSQL with Drizzle ORM
+- **Database Provider**: Neon Database (serverless PostgreSQL)
+- **Schema Management**: Drizzle Kit for migrations and schema changes
+- **Development Storage**: In-memory storage implementation for development/testing
+
+## Key Components
+
+### Database Schema
+The application uses four main tables:
+- **investors**: Stores investor information (name, company, AUM, performance metrics)
+- **stocks**: Contains stock data (symbol, name, sector, price, consensus ratings)
+- **holdings**: Junction table linking investors to their stock positions
+- **recentActivities**: Tracks recent buy/sell activities by investors
+
+### API Endpoints
+- `/api/investors` - CRUD operations for investors
+- `/api/investors/featured` - Get featured investors with activities
+- `/api/stocks` - Stock data and operations
+- `/api/stocks/top` - Top performing stocks
+- `/api/stocks/trending` - Trending stocks with investor data
+
+### Frontend Pages
+- **Dashboard**: Main landing page with overview sections
+- **Stock Detail**: Individual stock information and investor holdings
+- **Investor Detail**: Detailed investor profile and portfolio
+- **Not Found**: 404 error handling
+
+### UI Components
+- **Header**: Navigation with mobile-responsive menu
+- **Featured Investors**: Card-based display of top investors
+- **Top Stock Picks**: Grid layout of popular stocks
+- **Trending Stocks**: Table format for market movers
+- **Insight Cards**: Investment insights and market trends
+
+## Data Flow
+
+1. **Client Requests**: React components use TanStack React Query to fetch data
+2. **API Layer**: Express.js routes handle requests and call storage methods
+3. **Data Layer**: Storage interface abstracts database operations
+4. **Response**: JSON data flows back through the same path
+5. **State Management**: React Query caches responses and manages loading states
+
+## External Dependencies
+
+### Core Dependencies
+- **@neondatabase/serverless**: Neon PostgreSQL database driver
+- **drizzle-orm**: Type-safe database ORM
+- **@tanstack/react-query**: Server state management
+- **express**: Web application framework
+- **wouter**: Lightweight React router
+
+### UI Dependencies
+- **@radix-ui/***: Accessible UI primitives (accordion, dialog, dropdown, etc.)
+- **tailwindcss**: Utility-first CSS framework
+- **class-variance-authority**: Type-safe CSS variant handling
+- **lucide-react**: Icon library
+
+### Development Dependencies
+- **vite**: Build tool and development server
+- **typescript**: Type checking and compilation
+- **tsx**: TypeScript execution for Node.js
+
+## Deployment Strategy
+
+### Build Process
+1. **Frontend Build**: Vite compiles React app to static assets in `dist/public`
+2. **Backend Build**: esbuild bundles server code to `dist/index.js`
+3. **Database**: Drizzle migrations ensure schema consistency
+
+### Environment Configuration
+- **Development**: Uses Vite dev server with HMR and proxy to Express API
+- **Production**: Serves static files from Express with API routes
+- **Database**: PostgreSQL connection via `DATABASE_URL` environment variable
+
+### Scripts
+- `npm run dev`: Start development server with hot reload
+- `npm run build`: Create production build
+- `npm run start`: Run production server
+- `npm run db:push`: Apply database schema changes
+
+The application follows a monorepo structure with shared TypeScript types and clear separation between client, server, and shared code. The architecture supports both development flexibility and production scalability.

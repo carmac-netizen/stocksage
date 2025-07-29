@@ -1,0 +1,37 @@
+import { useState } from "react";
+import Header from "@/components/header";
+import HeroSection from "@/components/hero-section";
+import TopStockPicks from "@/components/top-stock-picks";
+import FeaturedInvestors from "@/components/featured-investors";
+import TrendingStocks from "@/components/trending-stocks";
+import InsightCards from "@/components/insight-cards";
+import Footer from "@/components/footer";
+
+export default function Dashboard() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filters, setFilters] = useState<{ investor?: string; sector?: string; performance?: string }>({});
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    // TODO: Implement search functionality
+  };
+
+  const handleFilterChange = (newFilters: { investor?: string; sector?: string; performance?: string }) => {
+    setFilters(newFilters);
+    // TODO: Implement filter functionality
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Header />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <HeroSection onSearch={handleSearch} onFilterChange={handleFilterChange} />
+        <TopStockPicks />
+        <FeaturedInvestors />
+        <TrendingStocks />
+        <InsightCards />
+      </main>
+      <Footer />
+    </div>
+  );
+}
