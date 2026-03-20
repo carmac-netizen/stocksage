@@ -1,4 +1,5 @@
 import { TrendingUp, ShieldCheck, Info, AlertCircle } from "lucide-react";
+import { SiX, SiLinkedin, SiGithub } from "react-icons/si";
 import { Link } from "wouter";
 
 export default function Footer() {
@@ -6,46 +7,84 @@ export default function Footer() {
     <footer className="bg-slate-900 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          {/* Brand */}
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-white" />
+            <Link href="/">
+              <div className="flex items-center space-x-2 mb-4 cursor-pointer w-fit">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-white" />
+                </div>
+                <span className="text-xl font-bold">CE Tendies</span>
               </div>
-              <span className="text-xl font-bold">CE Tendies</span>
-            </div>
-            <p className="text-slate-400 mb-4 max-w-md">
-              Follow the investment strategies of the world's most successful investors and make informed decisions based on proven track records.
+            </Link>
+            <p className="text-slate-400 mb-6 max-w-md text-sm leading-relaxed">
+              Follow the investment strategies of the world's most successful investors and the Big Three asset managers. Make informed decisions based on publicly available SEC data.
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <i className="fab fa-twitter"></i>
+              <a
+                href="https://x.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow CE Tendies on X"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                <SiX className="h-4 w-4" />
               </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <i className="fab fa-linkedin"></i>
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="CE Tendies on LinkedIn"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                <SiLinkedin className="h-4 w-4" />
               </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <i className="fab fa-github"></i>
+              <a
+                href="https://github.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="CE Tendies on GitHub"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                <SiGithub className="h-4 w-4" />
               </a>
             </div>
           </div>
 
+          {/* Features */}
           <div>
-            <h4 className="font-semibold mb-4">Features</h4>
-            <ul className="space-y-2 text-slate-400">
-              <li><Link href="#" className="hover:text-white transition-colors">Investor Tracking</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Portfolio Analysis</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Stock Insights</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Market Trends</Link></li>
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">Features</h4>
+            <ul className="space-y-2.5 text-slate-400 text-sm">
+              <li>
+                <Link href="/" className="hover:text-white transition-colors">Legendary Investor Tracking</Link>
+              </li>
+              <li>
+                <Link href="/" className="hover:text-white transition-colors">Big Three Asset Managers</Link>
+              </li>
+              <li>
+                <Link href="/" className="hover:text-white transition-colors">Geopolitical Risk Analysis</Link>
+              </li>
+              <li>
+                <Link href="/" className="hover:text-white transition-colors">Stock Watchlist &amp; XP</Link>
+              </li>
+              <li>
+                <Link href="/" className="hover:text-white transition-colors">Direct Trading Links</Link>
+              </li>
             </ul>
           </div>
 
+          {/* Legal / Info */}
           <div>
-            <h4 className="font-semibold mb-4">Company</h4>
-            <ul className="space-y-2 text-slate-400">
-              <li><Link href="#" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Contact</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Terms of Service</Link></li>
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">Legal</h4>
+            <ul className="space-y-2.5 text-slate-400 text-sm">
+              <li className="text-slate-500 text-xs leading-relaxed">
+                CE Tendies is an independent research platform. All data sourced from public SEC filings.
+              </li>
+              <li className="pt-2">
+                <span className="text-slate-500 text-xs">
+                  For questions, reach out via the social links to the left.
+                </span>
+              </li>
             </ul>
           </div>
         </div>
@@ -70,7 +109,7 @@ export default function Footer() {
               <div>
                 <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">No Affiliation</p>
                 <p className="text-slate-400 text-xs leading-relaxed">
-                  CE Tendies is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names and company references are used for factual, informational purposes only.
+                  CE Tendies is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names are used for factual, informational purposes only.
                 </p>
               </div>
             </div>
@@ -92,7 +131,7 @@ export default function Footer() {
               © {new Date().getFullYear()} CE Tendies. All rights reserved.
             </p>
             <p className="text-slate-500 text-xs mt-2 md:mt-0">
-              Holdings data sourced from SEC EDGAR public filings. Not affiliated with any featured firm or individual.
+              Holdings data sourced from SEC EDGAR public filings · Not affiliated with any featured firm or individual
             </p>
           </div>
         </div>
