@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { TradingPlatformsCard } from "@/components/trading-platforms";
+import { GeopoliticalStockTag } from "@/components/geopolitical-risk";
 import type { Stock } from "@shared/schema";
 
 export default function StockDetail() {
@@ -126,6 +127,9 @@ export default function StockDetail() {
                 >
                   {stock.consensus}
                 </Badge>
+              </div>
+              <div className="pt-1">
+                <GeopoliticalStockTag sector={stock.sector} />
               </div>
             </CardContent>
           </Card>

@@ -1,0 +1,486 @@
+import { useState } from "react";
+import {
+  Globe,
+  AlertTriangle,
+  TrendingUp,
+  TrendingDown,
+  Shield,
+  Factory,
+  Zap,
+  Ship,
+  ChevronDown,
+  ChevronUp,
+  Landmark,
+  Wheat,
+  Cpu,
+  Fuel,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+type RiskLevel = "critical" | "high" | "medium" | "low" | "opportunity";
+type SentimentDirection = "negative" | "positive" | "mixed";
+
+interface GeopoliticalFactor {
+  id: string;
+  title: string;
+  region: string;
+  category: "trade" | "conflict" | "policy" | "resource" | "logistics" | "sanctions";
+  riskLevel: RiskLevel;
+  summary: string;
+  detail: string;
+  affectedSectors: string[];
+  affectedStocks: string[];
+  marketImpact: SentimentDirection;
+  lastUpdated: string;
+}
+
+interface SectorExposure {
+  sector: string;
+  icon: React.ElementType;
+  overallRisk: RiskLevel;
+  factors: string[];
+  outlook: string;
+  direction: SentimentDirection;
+}
+
+const GEOPOLITICAL_FACTORS: GeopoliticalFactor[] = [
+  {
+    id: "us-china-tech",
+    title: "US–China Semiconductor War",
+    region: "Asia-Pacific",
+    category: "trade",
+    riskLevel: "critical",
+    summary: "US export controls block advanced chips and chip-making equipment to China; China restricts rare earth and gallium exports in retaliation.",
+    detail: "The Commerce Department's entity list now covers 200+ Chinese firms. NVIDIA H100/H20 exports banned. ASML barred from servicing EUV tools in China. China controls 60%+ of rare earth processing and has weaponized gallium & germanium — critical for semiconductors, EVs, and defense. TSMC, the world's leading chipmaker, sits 110 miles from China's coastline.",
+    affectedSectors: ["Technology", "Defense", "Automotive", "Energy"],
+    affectedStocks: ["NVDA", "AMD", "QCOM", "INTC", "AMAT", "ASML"],
+    marketImpact: "negative",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "taiwan-strait",
+    title: "Taiwan Strait Tensions",
+    region: "Asia-Pacific",
+    category: "conflict",
+    riskLevel: "critical",
+    summary: "TSMC manufactures ~92% of the world's most advanced chips in Taiwan. A blockade or conflict would trigger a global technology recession.",
+    detail: "TSMC's N3/N2 nodes are irreplaceable for 3-5 years minimum. Apple, NVIDIA, AMD, Qualcomm, and Broadcom rely entirely on TSMC for leading-edge chips. The US CHIPS Act is accelerating TSMC's Arizona fabs, but full parity is 5+ years away. Insurance and shipping premiums in the strait are rising. BlackRock and Vanguard have significantly reduced Taiwan ETF exposure.",
+    affectedSectors: ["Technology", "Consumer Electronics", "Automotive", "Defense"],
+    affectedStocks: ["AAPL", "NVDA", "AMD", "QCOM", "AVGO", "TSM"],
+    marketImpact: "negative",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "us-tariffs",
+    title: "US Tariff Escalation & Trade Policy",
+    region: "Global",
+    category: "trade",
+    riskLevel: "high",
+    summary: "Broad tariffs on imports from China (60%+), Mexico, Canada, and EU are reshaping global supply chains and raising consumer prices.",
+    detail: "Tariffs are creating winners and losers. US manufacturers of steel, aluminum, and semiconductors benefit. Consumer goods companies with Asian supply chains face margin compression. Nearshoring to Mexico surged 40% YoY before reciprocal threats. Companies with fully domestic supply chains (e.g., Nucor, US Steel) outperform. The IRA's domestic content requirements amplify this shift for clean energy.",
+    affectedSectors: ["Consumer Goods", "Automotive", "Retail", "Manufacturing"],
+    affectedStocks: ["AMZN", "WMT", "F", "GM", "NUE", "X"],
+    marketImpact: "mixed",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "middle-east-oil",
+    title: "Middle East Conflict & Oil Supply",
+    region: "Middle East",
+    category: "conflict",
+    riskLevel: "high",
+    summary: "Houthi attacks on Red Sea shipping routes have disrupted 15% of global trade; regional conflict risk keeps oil prices elevated.",
+    detail: "The Suez Canal route carries $1T in goods annually. Rerouting around Africa adds 10-14 days and 15-20% shipping cost per voyage. Container shipping rates tripled. OPEC+ maintains production cuts, supporting oil above $80/bbl. US shale producers (Pioneer, Devon, EOG) are primary beneficiaries. Airlines face higher jet fuel costs. Any escalation involving Iran threatens the Strait of Hormuz — through which 20% of global oil flows.",
+    affectedSectors: ["Energy", "Transportation", "Shipping", "Airlines"],
+    affectedStocks: ["XOM", "CVX", "OXY", "DAL", "AAL", "FDX"],
+    marketImpact: "mixed",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "chips-act-ira",
+    title: "CHIPS Act & Inflation Reduction Act",
+    region: "United States",
+    category: "policy",
+    riskLevel: "opportunity",
+    summary: "Over $500B in combined federal incentives are reshaping domestic semiconductor, clean energy, and battery manufacturing.",
+    detail: "CHIPS Act: $52B to bring semiconductor fab capacity back to the US. Intel, TSMC, Samsung, and Micron are building new facilities. IRA: $369B in clean energy tax credits, electric vehicle incentives, and battery production credits. Companies with US-sourced content and domestic manufacturing gain massive advantages. Lithium, cobalt, and nickel miners with US/FTA-country operations benefit enormously. This is the largest industrial policy shift since WWII.",
+    affectedSectors: ["Technology", "Clean Energy", "Mining", "Automotive"],
+    affectedStocks: ["INTC", "TSLA", "ENPH", "ALB", "MP", "FCX"],
+    marketImpact: "positive",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "russia-ukraine",
+    title: "Russia–Ukraine War & Sanctions",
+    region: "Europe",
+    category: "sanctions",
+    riskLevel: "high",
+    summary: "War enters its third year; ongoing sanctions on Russia disrupt energy, wheat, fertilizer, and neon gas supply chains critical to global industry.",
+    detail: "Russia and Ukraine together supply 30% of global wheat and 70% of neon gas (essential for semiconductor lithography). European energy prices remain structurally higher since Nord Stream sabotage. Russia sanctions removed one of the world's top commodity exporters from global markets. European defense spending is surging — NATO members targeting 2-3% GDP. Defense contractors (RTX, LMT, NOC, BAE Systems) are the clearest beneficiaries.",
+    affectedSectors: ["Energy", "Agriculture", "Defense", "Chemicals"],
+    affectedStocks: ["LMT", "RTX", "NOC", "MOS", "CF", "DE"],
+    marketImpact: "mixed",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "rare-earth",
+    title: "Critical Minerals & Resource Nationalism",
+    region: "Global",
+    category: "resource",
+    riskLevel: "high",
+    summary: "China dominates processing of rare earths, cobalt, and lithium. DRC instability, Indonesia's nickel export bans, and new mining laws threaten supply.",
+    detail: "China processes 85% of rare earth elements, 60% of cobalt, and 70% of graphite. The DRC — which supplies 70% of global cobalt — faces ongoing conflict. Indonesia's nickel export ban forced EV battery makers to look elsewhere. Chile and Argentina face political risks for lithium. Companies building domestic or allied-nation supply chains (MP Materials, Albemarle, Livent) stand to benefit massively from the energy transition.",
+    affectedSectors: ["Clean Energy", "Automotive", "Defense", "Technology"],
+    affectedStocks: ["ALB", "MP", "LTHM", "FCX", "VALE", "RIO"],
+    marketImpact: "mixed",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "eu-regulation",
+    title: "EU Digital & Green Regulations",
+    region: "Europe",
+    category: "policy",
+    riskLevel: "medium",
+    summary: "EU AI Act, Carbon Border Adjustment Mechanism (CBAM), and Digital Markets Act create compliance costs and structural market shifts.",
+    detail: "The EU AI Act is the world's first comprehensive AI regulation — high-risk AI systems face strict requirements. CBAM (carbon tariffs on imports) reshapes global trade in steel, cement, aluminum, and fertilizers, favoring greener producers. The Digital Markets Act forces Apple, Google, Meta, and Amazon to open platforms to competitors. GDPR enforcement has cost US tech giants $4B+. European companies with clean production processes gain competitive advantage.",
+    affectedSectors: ["Technology", "Manufacturing", "Financial", "Clean Energy"],
+    affectedStocks: ["AAPL", "GOOGL", "META", "AMZN", "MSFT"],
+    marketImpact: "negative",
+    lastUpdated: "Mar 2026",
+  },
+  {
+    id: "india-growth",
+    title: "India's Manufacturing & Tech Rise",
+    region: "South Asia",
+    category: "policy",
+    riskLevel: "opportunity",
+    summary: "India emerges as the primary alternative to China for manufacturing, IT services, and supply chain diversification with 1.4B consumers.",
+    detail: "Apple now manufactures 15% of iPhones in India (targeting 25% by 2027). Samsung, Foxconn, and Pegatron are all expanding India capacity. India's PLI (Production-Linked Incentive) scheme is attracting $30B+ in manufacturing FDI. India's IT services sector (Infosys, Wipro, TCS) is capturing AI/cloud migration spending. The US-India ICET partnership (Initiative on Critical and Emerging Technologies) deepens defense and tech ties. India surpassed China as world's most populous nation.",
+    affectedSectors: ["Technology", "Consumer Electronics", "IT Services", "Financial"],
+    affectedStocks: ["AAPL", "GOOGL", "MSFT", "INFY", "WIT"],
+    marketImpact: "positive",
+    lastUpdated: "Mar 2026",
+  },
+];
+
+const SECTOR_EXPOSURES: SectorExposure[] = [
+  {
+    sector: "Technology",
+    icon: Cpu,
+    overallRisk: "critical",
+    factors: ["Taiwan Strait", "US-China chip war", "EU AI Act", "Rare earth dependency"],
+    outlook: "Mixed: AI demand surges but geopolitical supply risks are severe. Domestic chip fab investment is a long-term tailwind.",
+    direction: "mixed",
+  },
+  {
+    sector: "Energy",
+    icon: Fuel,
+    overallRisk: "high",
+    factors: ["Middle East conflict", "OPEC+ cuts", "Russia sanctions", "IRA clean energy shift"],
+    outlook: "Traditional energy benefits from elevated prices; clean energy accelerated by IRA subsidies. Both can coexist.",
+    direction: "positive",
+  },
+  {
+    sector: "Defense",
+    icon: Shield,
+    overallRisk: "opportunity",
+    factors: ["NATO 2%+ GDP targets", "Russia-Ukraine demand", "Taiwan contingency spending", "Hypersonic race"],
+    outlook: "Strong tailwind. NATO members are all increasing budgets. Backlog for RTX, LMT, NOC at record highs.",
+    direction: "positive",
+  },
+  {
+    sector: "Manufacturing",
+    icon: Factory,
+    overallRisk: "medium",
+    factors: ["Reshoring incentives", "Tariff protection", "Supply chain restructuring", "Labor cost shifts"],
+    outlook: "US domestic manufacturers benefit from tariffs and CHIPS/IRA. Asian-dependent supply chains face margin pressure.",
+    direction: "mixed",
+  },
+  {
+    sector: "Shipping & Logistics",
+    icon: Ship,
+    overallRisk: "high",
+    factors: ["Red Sea attacks", "Panama Canal drought", "Rerouting costs", "Port congestion"],
+    outlook: "Rate spikes benefit shipping companies short-term. Sustained disruption raises costs across all goods.",
+    direction: "mixed",
+  },
+  {
+    sector: "Agriculture",
+    icon: Wheat,
+    overallRisk: "high",
+    factors: ["Ukraine/Russia supply disruption", "Fertilizer price spikes", "Climate extremes", "Export bans"],
+    outlook: "Global food security concerns keep ag prices elevated. US and Brazilian farmers benefit from higher prices.",
+    direction: "mixed",
+  },
+];
+
+const RISK_COLORS: Record<RiskLevel, string> = {
+  critical: "bg-red-100 text-red-800 border-red-200",
+  high: "bg-orange-100 text-orange-800 border-orange-200",
+  medium: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  low: "bg-green-100 text-green-800 border-green-200",
+  opportunity: "bg-blue-100 text-blue-800 border-blue-200",
+};
+
+const RISK_DOT: Record<RiskLevel, string> = {
+  critical: "bg-red-500",
+  high: "bg-orange-500",
+  medium: "bg-yellow-500",
+  low: "bg-green-500",
+  opportunity: "bg-blue-500",
+};
+
+const CATEGORY_LABELS: Record<GeopoliticalFactor["category"], string> = {
+  trade: "Trade & Tariffs",
+  conflict: "Conflict",
+  policy: "Policy",
+  resource: "Resources",
+  logistics: "Logistics",
+  sanctions: "Sanctions",
+};
+
+const CATEGORY_COLORS: Record<GeopoliticalFactor["category"], string> = {
+  trade: "bg-purple-100 text-purple-700",
+  conflict: "bg-red-100 text-red-700",
+  policy: "bg-blue-100 text-blue-700",
+  resource: "bg-amber-100 text-amber-700",
+  logistics: "bg-teal-100 text-teal-700",
+  sanctions: "bg-slate-100 text-slate-700",
+};
+
+function RiskBadge({ level }: { level: RiskLevel }) {
+  return (
+    <Badge variant="outline" className={`text-xs font-semibold ${RISK_COLORS[level]}`}>
+      <span className={`w-1.5 h-1.5 rounded-full mr-1.5 inline-block ${RISK_DOT[level]}`} />
+      {level === "opportunity" ? "Opportunity" : level.charAt(0).toUpperCase() + level.slice(1) + " Risk"}
+    </Badge>
+  );
+}
+
+function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <RiskBadge level={factor.riskLevel} />
+              <Badge variant="secondary" className={`text-xs ${CATEGORY_COLORS[factor.category]}`}>
+                {CATEGORY_LABELS[factor.category]}
+              </Badge>
+            </div>
+            <h4 className="font-semibold text-slate-900 text-sm leading-tight">{factor.title}</h4>
+            <p className="text-xs text-slate-500 mt-0.5">{factor.region} · Updated {factor.lastUpdated}</p>
+          </div>
+          <div className="flex items-center shrink-0">
+            {factor.marketImpact === "positive" ? (
+              <TrendingUp className="h-4 w-4 text-success" />
+            ) : factor.marketImpact === "negative" ? (
+              <TrendingDown className="h-4 w-4 text-danger" />
+            ) : (
+              <div className="h-4 w-4 flex items-center justify-center">
+                <div className="w-3 h-0.5 bg-slate-400" />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <p className="text-sm text-slate-600 leading-relaxed mb-3">{factor.summary}</p>
+
+        {expanded && (
+          <p className="text-sm text-slate-700 leading-relaxed mb-3 border-t border-slate-100 pt-3">
+            {factor.detail}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-1">
+            {factor.affectedStocks.slice(0, 4).map((s) => (
+              <Badge key={s} variant="secondary" className="text-xs font-mono">
+                {s}
+              </Badge>
+            ))}
+            {factor.affectedStocks.length > 4 && (
+              <Badge variant="secondary" className="text-xs text-slate-500">
+                +{factor.affectedStocks.length - 4}
+              </Badge>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2 shrink-0"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? (
+              <>
+                Less <ChevronUp className="h-3 w-3 ml-1" />
+              </>
+            ) : (
+              <>
+                Deep dive <ChevronDown className="h-3 w-3 ml-1" />
+              </>
+            )}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SectorCard({ exposure }: { exposure: SectorExposure }) {
+  const Icon = exposure.icon;
+  return (
+    <div className="border border-slate-200 rounded-lg p-4 bg-white hover:border-slate-300 transition-colors">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
+            <Icon className="h-4 w-4 text-slate-600" />
+          </div>
+          <span className="font-semibold text-slate-900 text-sm">{exposure.sector}</span>
+        </div>
+        <RiskBadge level={exposure.overallRisk} />
+      </div>
+      <p className="text-xs text-slate-600 mb-2 leading-relaxed">{exposure.outlook}</p>
+      <div className="flex flex-wrap gap-1">
+        {exposure.factors.map((f) => (
+          <span key={f} className="text-xs bg-slate-100 text-slate-600 rounded px-1.5 py-0.5">
+            {f}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const RISK_ORDER: RiskLevel[] = ["critical", "high", "medium", "opportunity", "low"];
+
+export default function GeopoliticalRisk() {
+  const [activeFilter, setActiveFilter] = useState<GeopoliticalFactor["category"] | "all">("all");
+
+  const criticalCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "critical").length;
+  const highCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "high").length;
+  const opportunityCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "opportunity").length;
+
+  const filtered = GEOPOLITICAL_FACTORS
+    .filter((f) => activeFilter === "all" || f.category === activeFilter)
+    .sort((a, b) => RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel));
+
+  const categories: Array<GeopoliticalFactor["category"] | "all"> = [
+    "all", "conflict", "trade", "policy", "resource", "sanctions", "logistics",
+  ];
+
+  return (
+    <section className="mb-12">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <Globe className="h-6 w-6 text-slate-700" />
+          <h2 className="text-2xl font-bold text-slate-900">Geopolitical Risk Intelligence</h2>
+        </div>
+        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-medium">
+          Live Analysis · Mar 2026
+        </Badge>
+      </div>
+
+      {/* Summary bar */}
+      <div className="grid grid-cols-3 gap-4 mb-8">
+        <Card className="bg-gradient-to-br from-red-50 to-rose-100 border-red-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-600">Critical Risks</p>
+                <p className="text-2xl font-bold text-slate-900">{criticalCount}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-orange-50 to-amber-100 border-orange-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
+                <Zap className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-600">High Risks</p>
+                <p className="text-2xl font-bold text-slate-900">{highCount}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-600">Opportunities</p>
+                <p className="text-2xl font-bold text-slate-900">{opportunityCount}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Sector exposure */}
+      <Card className="mb-8">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Landmark className="h-5 w-5" />
+            Sector Geopolitical Exposure
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {SECTOR_EXPOSURES.map((s) => (
+              <SectorCard key={s.sector} exposure={s} />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        {categories.map((cat) => (
+          <Button
+            key={cat}
+            size="sm"
+            variant={activeFilter === cat ? "default" : "outline"}
+            className="h-7 text-xs capitalize"
+            onClick={() => setActiveFilter(cat)}
+          >
+            {cat === "all" ? "All Factors" : CATEGORY_LABELS[cat as GeopoliticalFactor["category"]]}
+          </Button>
+        ))}
+      </div>
+
+      {/* Factor cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {filtered.map((factor) => (
+          <FactorCard key={factor.id} factor={factor} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function GeopoliticalStockTag({ sector }: { sector: string }) {
+  const exposure = SECTOR_EXPOSURES.find(
+    (s) => s.sector.toLowerCase() === sector.toLowerCase()
+  );
+  if (!exposure) return null;
+
+  return (
+    <div className="flex items-center gap-2">
+      <Globe className="h-3.5 w-3.5 text-slate-400" />
+      <span className="text-xs text-slate-500">Geo-risk:</span>
+      <RiskBadge level={exposure.overallRisk} />
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import FeaturedInvestors from "@/components/featured-investors";
 import TrendingStocks from "@/components/trending-stocks";
 import InsightCards from "@/components/insight-cards";
 import InvestorInsights from "@/components/investor-insights";
+import GeopoliticalRisk from "@/components/geopolitical-risk";
 import Footer from "@/components/footer";
 
 export default function Dashboard() {
@@ -31,6 +32,7 @@ export default function Dashboard() {
         <FeaturedInvestors />
         <InvestorInsights />
         <TrendingStocks />
+        <GeopoliticalRisk />
         <InsightCards />
       </main>
       <Footer />
