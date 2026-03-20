@@ -14,10 +14,14 @@ import {
   Wheat,
   Cpu,
   Fuel,
+  Star,
+  Target,
+  DollarSign,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TradingPlatformsDropdown } from "@/components/trading-platforms";
 
 type RiskLevel = "critical" | "high" | "medium" | "low" | "opportunity";
 type SentimentDirection = "negative" | "positive" | "mixed";
@@ -356,6 +360,223 @@ function SectorCard({ exposure }: { exposure: SectorExposure }) {
   );
 }
 
+interface OpportunityPick {
+  symbol: string;
+  name: string;
+  sector: string;
+  price: string;
+  upside: string;
+  confidence: "High" | "Medium";
+  driver: string;
+  driverIds: string[];
+  thesis: string;
+  catalysts: string[];
+}
+
+const OPPORTUNITY_PICKS: OpportunityPick[] = [
+  {
+    symbol: "NVDA",
+    name: "NVIDIA Corporation",
+    sector: "Technology",
+    price: "$875",
+    upside: "Strong Buy",
+    confidence: "High",
+    driver: "US–China Chip War",
+    driverIds: ["us-china-tech", "taiwan-strait"],
+    thesis: "As China gets locked out of advanced AI chips, NVIDIA's monopoly in the US, Europe, Japan, and allied markets strengthens. Data center capex shows no sign of slowing — Microsoft, Amazon, Google, and Meta are collectively spending $200B+ on AI infrastructure in 2026, nearly all requiring NVIDIA GPUs.",
+    catalysts: ["H100/H200 supply constrained 12+ months", "China export ban removes biggest competitor", "Blackwell architecture 2-4x more powerful", "Sovereign AI programs in 30+ countries"],
+  },
+  {
+    symbol: "LMT",
+    name: "Lockheed Martin",
+    sector: "Defense",
+    price: "$480",
+    upside: "Strong Buy",
+    confidence: "High",
+    driver: "NATO Defense Surge",
+    driverIds: ["russia-ukraine"],
+    thesis: "Russia's invasion of Ukraine triggered the largest European rearmament since WWII. All 32 NATO members are increasing defense budgets, many targeting 3%+ of GDP. Lockheed's F-35, Patriot missiles, and HIMARS systems are in record demand with backlogs stretching to 2031. This is a decade-long revenue tailwind.",
+    catalysts: ["F-35 backlog at record high", "Patriot system demand from Ukraine + Taiwan", "Poland, Germany, UK defense budget hikes", "US nuclear modernization program"],
+  },
+  {
+    symbol: "MP",
+    name: "MP Materials",
+    sector: "Mining",
+    price: "$18",
+    upside: "Buy",
+    confidence: "High",
+    driver: "Critical Minerals Nationalism",
+    driverIds: ["rare-earth", "us-china-tech"],
+    thesis: "MP Materials is the only rare earth miner and processor at scale in the United States — a single company standing between US defense and technology sectors and total dependence on China for critical materials. China's gallium and germanium export restrictions prove the risk is real. The DoD has awarded MP strategic contracts, and General Motors signed a long-term supply deal.",
+    catalysts: ["China restricts gallium/germanium exports", "DoD strategic partnership contracts", "GM EV supply deal", "Processing expansion at Mountain Pass"],
+  },
+  {
+    symbol: "XOM",
+    name: "ExxonMobil",
+    sector: "Energy",
+    price: "$115",
+    upside: "Buy",
+    confidence: "High",
+    driver: "Middle East Supply Disruption",
+    driverIds: ["middle-east-oil", "russia-ukraine"],
+    thesis: "Two simultaneous geopolitical disruptions — Middle East conflict threatening Strait of Hormuz and Russia sanctions removing a top-5 oil exporter — create a structurally tight oil market. ExxonMobil's Permian Basin growth positions it to benefit from elevated prices with low breakeven costs (~$35/bbl). Record free cash flow funds buybacks and dividend growth.",
+    catalysts: ["OPEC+ production cuts maintained", "Red Sea shipping disruptions persist", "Permian Pioneer acquisition synergies", "$17.5B annual dividend + buyback program"],
+  },
+  {
+    symbol: "RTX",
+    name: "Raytheon Technologies",
+    sector: "Defense",
+    price: "$130",
+    upside: "Strong Buy",
+    confidence: "High",
+    driver: "Global Conflict & Air Defense Demand",
+    driverIds: ["russia-ukraine", "middle-east-oil", "taiwan-strait"],
+    thesis: "Three active or near-active conflict zones are simultaneously driving demand for RTX's Patriot missile systems, StormBreaker bombs, and air defense radars. Ukraine has consumed years' worth of Stinger and Patriot inventory. Middle East allies are scrambling for air defense. Taiwan is the next buyer. Pratt & Whitney's commercial engine recovery adds a second growth engine.",
+    catalysts: ["Patriot PAC-3 backlog exceeds $20B", "Stinger missile production tripling", "Commercial aviation recovery (Pratt & Whitney)", "Ukraine $50B+ aid package includes RTX systems"],
+  },
+  {
+    symbol: "INTC",
+    name: "Intel Corporation",
+    sector: "Technology",
+    price: "$22",
+    upside: "Buy",
+    confidence: "Medium",
+    driver: "CHIPS Act & US Fab Revival",
+    driverIds: ["chips-act-ira", "us-china-tech"],
+    thesis: "Intel is the primary beneficiary of the CHIPS Act with $8.5B in direct grants and $11B in Department of Energy loans — the largest industrial subsidy in US history to a single company. As the only US-headquartered company capable of building leading-edge fabs domestically, Intel is strategically irreplaceable for US national security. A turnaround under new management is underway.",
+    catalysts: ["$8.5B CHIPS Act grant secured", "Arizona and Ohio fab construction underway", "Intel Foundry Services (IFS) customer wins", "18A process node competitive with TSMC N2"],
+  },
+  {
+    symbol: "NOC",
+    name: "Northrop Grumman",
+    sector: "Defense",
+    price: "$510",
+    upside: "Strong Buy",
+    confidence: "High",
+    driver: "New Cold War & Space Defense",
+    driverIds: ["russia-ukraine", "us-china-tech"],
+    thesis: "Northrop is the sole contractor for the B-21 Raider stealth bomber (200+ aircraft planned), the Sentinel ICBM replacement, and Space Force satellite systems — all sole-source contracts with 30+ year revenue streams. The new Cold War dynamic between the US and China/Russia is driving the largest nuclear modernization and space defense investment since the 1980s.",
+    catalysts: ["B-21 Raider production ramp", "Sentinel ICBM ($100B+ program)", "Space Force satellite contracts", "Hypersonic defense systems"],
+  },
+  {
+    symbol: "FCX",
+    name: "Freeport-McMoRan",
+    sector: "Mining",
+    price: "$48",
+    upside: "Buy",
+    confidence: "High",
+    driver: "Electrification + Resource Nationalism",
+    driverIds: ["rare-earth", "chips-act-ira"],
+    thesis: "Copper is the indispensable metal of the energy transition — EVs use 4x more copper than ICE vehicles, wind turbines use 5-10 tons each, and AI data centers require massive copper wiring. Meanwhile, Indonesia's export bans and political instability in Chile and Peru are tightening supply just as demand surges. Freeport's Grasberg mine in Indonesia is the world's largest copper deposit.",
+    catalysts: ["Copper deficit forecast 2025-2028", "AI data center buildout accelerates", "EV penetration growing 30%+ annually", "No major new copper mines coming online"],
+  },
+  {
+    symbol: "ALB",
+    name: "Albemarle Corporation",
+    sector: "Mining",
+    price: "$85",
+    upside: "Buy",
+    confidence: "Medium",
+    driver: "EV Battery Supply Chain",
+    driverIds: ["chips-act-ira", "rare-earth"],
+    thesis: "As the world's largest lithium producer, Albemarle is positioned at the center of the EV revolution. The IRA's domestic content requirements create a structural premium for US-allied lithium supply. China's move to restrict battery-grade lithium chemical exports would immediately benefit Albemarle's non-Chinese production capacity in Chile, Australia, and the US.",
+    catalysts: ["IRA domestic battery content requirements", "Chinese lithium chemical export restrictions", "Long-term contracts with GM, Ford, BMW", "Kings Mountain, NC lithium mine reopening"],
+  },
+  {
+    symbol: "ENPH",
+    name: "Enphase Energy",
+    sector: "Clean Energy",
+    price: "$72",
+    upside: "Buy",
+    confidence: "Medium",
+    driver: "IRA Clean Energy + China Solar Tariffs",
+    driverIds: ["chips-act-ira", "us-tariffs"],
+    thesis: "The IRA provides a 30%+ investment tax credit for residential solar, and additional bonus credits for domestic content. Tariffs on Chinese solar panels (up to 250%) eliminate Enphase's biggest cost competition. As the leading US microinverter maker, Enphase captures the premium residential solar market that Chinese manufacturers cannot serve.",
+    catalysts: ["30%+ ITC extended through 2032", "Chinese solar panel tariffs at 250%", "Battery storage + solar bundle demand", "US microinverter market share >75%"],
+  },
+];
+
+function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <Card className="border-2 border-emerald-200 bg-gradient-to-br from-white to-emerald-50 hover:shadow-lg transition-all">
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center border border-emerald-200">
+              <span className="font-bold text-emerald-700 text-sm">{pick.symbol}</span>
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-900 text-sm leading-tight">{pick.name}</h4>
+              <p className="text-xs text-slate-500">{pick.sector}</p>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="font-bold text-slate-900 text-sm">{pick.price}</div>
+            <Badge className="bg-success/10 text-success text-xs mt-0.5">
+              {pick.upside}
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
+            <Target className="h-3 w-3 text-amber-600" />
+            <span className="text-xs font-medium text-amber-700">{pick.driver}</span>
+          </div>
+          <Badge
+            variant="outline"
+            className={pick.confidence === "High"
+              ? "text-xs bg-emerald-50 text-emerald-700 border-emerald-200"
+              : "text-xs bg-blue-50 text-blue-700 border-blue-200"
+            }
+          >
+            <Star className="h-2.5 w-2.5 mr-1" />
+            {pick.confidence} Conviction
+          </Badge>
+        </div>
+
+        <p className="text-sm text-slate-600 leading-relaxed mb-3">
+          {expanded ? pick.thesis : pick.thesis.slice(0, 140) + (pick.thesis.length > 140 ? "…" : "")}
+        </p>
+
+        {expanded && (
+          <div className="mb-3 border-t border-emerald-100 pt-3">
+            <p className="text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
+              <DollarSign className="h-3 w-3 text-success" />
+              Key Catalysts
+            </p>
+            <ul className="space-y-1">
+              {pick.catalysts.map((cat) => (
+                <li key={cat} className="flex items-start gap-2 text-xs text-slate-600">
+                  <TrendingUp className="h-3 w-3 text-success mt-0.5 shrink-0" />
+                  {cat}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-2 border-t border-emerald-100">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? (
+              <>Less <ChevronUp className="h-3 w-3 ml-1" /></>
+            ) : (
+              <>Full thesis <ChevronDown className="h-3 w-3 ml-1" /></>
+            )}
+          </Button>
+          <TradingPlatformsDropdown symbol={pick.symbol} size="sm" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 const RISK_ORDER: RiskLevel[] = ["critical", "high", "medium", "opportunity", "low"];
 
 export default function GeopoliticalRisk() {
@@ -426,6 +647,29 @@ export default function GeopoliticalRisk() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Opportunity Picks */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center">
+              <Star className="h-4 w-4 text-white" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900">Geopolitical Opportunity Picks</h3>
+          </div>
+          <span className="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1">
+            {OPPORTUNITY_PICKS.length} stocks positioned to profit
+          </span>
+        </div>
+        <p className="text-sm text-slate-500 mb-5">
+          Stocks with strong structural tailwinds driven directly by the geopolitical factors above — backed by institutional conviction and clear catalysts.
+        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {OPPORTUNITY_PICKS.map((pick) => (
+            <OpportunityPickCard key={pick.symbol} pick={pick} />
+          ))}
+        </div>
       </div>
 
       {/* Sector exposure */}
