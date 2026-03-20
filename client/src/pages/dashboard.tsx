@@ -7,6 +7,7 @@ import TrendingStocks from "@/components/trending-stocks";
 import InsightCards from "@/components/insight-cards";
 import InvestorInsights from "@/components/investor-insights";
 import GeopoliticalRisk from "@/components/geopolitical-risk";
+import InvestorProfileCard from "@/components/investor-profile-card";
 import Footer from "@/components/footer";
 
 export default function Dashboard() {
@@ -15,12 +16,10 @@ export default function Dashboard() {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    // TODO: Implement search functionality
   };
 
   const handleFilterChange = (newFilters: { investor?: string; sector?: string; performance?: string }) => {
     setFilters(newFilters);
-    // TODO: Implement filter functionality
   };
 
   return (
@@ -28,6 +27,7 @@ export default function Dashboard() {
       <Header />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <HeroSection onSearch={handleSearch} onFilterChange={handleFilterChange} />
+        <InvestorProfileCard />
         <TopStockPicks />
         <FeaturedInvestors />
         <InvestorInsights />

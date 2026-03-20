@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TradingPlatformsDropdown } from "@/components/trading-platforms";
+import { useInvestorProfile } from "@/contexts/investor-profile-context";
 
 type RiskLevel = "critical" | "high" | "medium" | "low" | "opportunity";
 type SentimentDirection = "negative" | "positive" | "mixed";
@@ -265,6 +266,12 @@ function RiskBadge({ level }: { level: RiskLevel }) {
 
 function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
   const [expanded, setExpanded] = useState(false);
+  const { trackAction } = useInvestorProfile();
+
+  const handleExpand = () => {
+    if (!expanded) trackAction("geo-dive");
+    setExpanded(!expanded);
+  };
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-5">
@@ -317,16 +324,12 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
             variant="ghost"
             size="sm"
             className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2 shrink-0"
-            onClick={() => setExpanded(!expanded)}
+            onClick={handleExpand}
           >
             {expanded ? (
-              <>
-                Less <ChevronUp className="h-3 w-3 ml-1" />
-              </>
+              <>Less <ChevronUp className="h-3 w-3 ml-1" /></>
             ) : (
-              <>
-                Deep dive <ChevronDown className="h-3 w-3 ml-1" />
-              </>
+              <>Deep dive <span className="text-emerald-600 ml-1 font-semibold">+15 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
             )}
           </Button>
         </div>
@@ -498,6 +501,12 @@ const OPPORTUNITY_PICKS: OpportunityPick[] = [
 
 function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
   const [expanded, setExpanded] = useState(false);
+  const { trackAction } = useInvestorProfile();
+
+  const handleExpand = () => {
+    if (!expanded) trackAction("thesis-read");
+    setExpanded(!expanded);
+  };
   return (
     <Card className="border-2 border-emerald-200 bg-gradient-to-br from-white to-emerald-50 hover:shadow-lg transition-all">
       <CardContent className="p-5">
@@ -562,12 +571,12 @@ function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
             variant="ghost"
             size="sm"
             className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2"
-            onClick={() => setExpanded(!expanded)}
+            onClick={handleExpand}
           >
             {expanded ? (
               <>Less <ChevronUp className="h-3 w-3 ml-1" /></>
             ) : (
-              <>Full thesis <ChevronDown className="h-3 w-3 ml-1" /></>
+              <>Full thesis <span className="text-emerald-600 ml-1 font-semibold">+20 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
             )}
           </Button>
           <TradingPlatformsDropdown symbol={pick.symbol} size="sm" />

@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, TrendingUp, TrendingDown } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Star } from "lucide-react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,15 +10,21 @@ import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { TradingPlatformsCard } from "@/components/trading-platforms";
 import { GeopoliticalStockTag } from "@/components/geopolitical-risk";
+import { useInvestorProfile } from "@/contexts/investor-profile-context";
 import type { Stock } from "@shared/schema";
 
 export default function StockDetail() {
   const { symbol } = useParams<{ symbol: string }>();
-  
+  const { trackAction, isWatchlisted, toggleWatchlist } = useInvestorProfile();
+
   const { data: stock, isLoading, error } = useQuery<Stock>({
     queryKey: ["/api/stocks", symbol],
     enabled: !!symbol,
   });
+
+  useEffect(() => {
+    if (symbol) trackAction("view-stock", symbol);
+  }, [symbol]);
 
   if (isLoading) {
     return (
@@ -61,6 +68,8 @@ export default function StockDetail() {
     );
   }
 
+  const watchlisted = isWatchlisted(stock.symbol);
+
   return (
     <div className="min-h-screen bg-slate-50">
       <Header />
@@ -72,7 +81,7 @@ export default function StockDetail() {
               Back to Dashboard
             </Button>
           </Link>
-          
+
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
@@ -83,18 +92,23 @@ export default function StockDetail() {
                 <p className="text-lg text-slate-600">{stock.sector}</p>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-4xl font-bold text-slate-900">${stock.price}</div>
-              <div className={`text-lg flex items-center justify-end ${
-                stock.isPositive ? "text-success" : "text-danger"
-              }`}>
-                {stock.isPositive ? (
-                  <TrendingUp className="h-5 w-5 mr-1" />
-                ) : (
-                  <TrendingDown className="h-5 w-5 mr-1" />
-                )}
-                <span>{stock.change}</span>
+            <div className="flex items-end gap-4">
+              <div className="text-right">
+                <div className="text-4xl font-bold text-slate-900">${stock.price}</div>
+                <div className={`text-lg flex items-center justify-end ${stock.isPositive ? "text-success" : "text-danger"}`}>
+                  {stock.isPositive ? <TrendingUp className="h-5 w-5 mr-1" /> : <TrendingDown className="h-5 w-5 mr-1" />}
+                  <span>{stock.change}</span>
+                </div>
               </div>
+              <Button
+                variant="outline"
+                className={`gap-2 ${watchlisted ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100" : ""}`}
+                onClick={() => toggleWatchlist({ symbol: stock.symbol, name: stock.name, sector: stock.sector })}
+              >
+                <Star className={`h-4 w-4 ${watchlisted ? "fill-amber-400 text-amber-400" : ""}`} />
+                {watchlisted ? "Watchlisted" : "Add to Watchlist"}
+                {!watchlisted && <span className="text-xs text-emerald-600 font-semibold">+25 XP</span>}
+              </Button>
             </div>
           </div>
         </div>
@@ -115,11 +129,11 @@ export default function StockDetail() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Consensus:</span>
-                <Badge 
+                <Badge
                   variant="secondary"
                   className={`${
-                    stock.consensus === "Strong Buy" 
-                      ? "bg-success/10 text-success" 
+                    stock.consensus === "Strong Buy"
+                      ? "bg-success/10 text-success"
                       : stock.consensus === "Buy"
                       ? "bg-success/10 text-success"
                       : "bg-warning/10 text-warning"
@@ -145,9 +159,7 @@ export default function StockDetail() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Daily Change:</span>
-                <span className={`font-medium ${
-                  stock.isPositive ? "text-success" : "text-danger"
-                }`}>
+                <span className={`font-medium ${stock.isPositive ? "text-success" : "text-danger"}`}>
                   {stock.change}
                 </span>
               </div>
@@ -184,7 +196,7 @@ export default function StockDetail() {
           </CardHeader>
           <CardContent>
             <p className="text-slate-600">
-              Detailed company information, fundamentals, and analysis would be displayed here. 
+              Detailed company information, fundamentals, and analysis would be displayed here.
               This would include company description, key metrics, financial data, and investment insights.
             </p>
           </CardContent>
