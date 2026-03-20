@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Users, Target, AlertTriangle, Brain, Star } from "lucide-react";
+import { TrendingUp, Users, Target, AlertTriangle, Brain, Star, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,11 +77,21 @@ export default function InvestorInsights() {
 
   return (
     <section className="mb-12">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-3">
         <h2 className="text-2xl font-bold text-slate-900">Top 10 Investor Insights</h2>
         <Button variant="link" className="text-primary hover:text-blue-700 font-medium">
           View All Insights
         </Button>
+      </div>
+
+      {/* Data & Affiliation Disclaimer */}
+      <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-6 text-xs text-blue-700">
+        <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
+        <span>
+          <strong>Data notice:</strong> Portfolio holdings shown are sourced from publicly available SEC 13F filings, updated quarterly (up to 45 days behind current positions).
+          InvestorTrack is <strong>not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
+          All references are for informational purposes only and do not constitute investment advice.
+        </span>
       </div>
       
       {/* Summary Cards */}
