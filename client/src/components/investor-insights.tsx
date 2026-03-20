@@ -89,7 +89,7 @@ export default function InvestorInsights() {
         <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
         <span>
           <strong>Data notice:</strong> Portfolio holdings shown are sourced from publicly available SEC 13F filings, updated quarterly (up to 45 days behind current positions).
-          InvestorTrack is <strong>not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
+          CE Tendies is <strong>not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
           All references are for informational purposes only and do not constitute investment advice.
         </span>
       </div>

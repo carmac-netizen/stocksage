@@ -23,7 +23,7 @@ export default function Header() {
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <TrendingUp className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-xl font-bold text-slate-900">InvestorTrack</span>
+                <span className="text-xl font-bold text-slate-900">CE Tendies</span>
               </div>
             </Link>
           </div>

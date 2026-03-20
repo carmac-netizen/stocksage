@@ -1,4 +1,4 @@
-# Replit.md - Investor Tracking Application
+# Replit.md - CE Tendies
 
 ## Overview
 

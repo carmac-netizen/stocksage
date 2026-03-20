@@ -11,7 +11,7 @@ export default function Footer() {
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <TrendingUp className="h-5 w-5 text-white" />
               </div>
-              <span className="text-xl font-bold">InvestorTrack</span>
+              <span className="text-xl font-bold">CE Tendies</span>
             </div>
             <p className="text-slate-400 mb-4 max-w-md">
               Follow the investment strategies of the world's most successful investors and make informed decisions based on proven track records.
@@ -70,7 +70,7 @@ export default function Footer() {
               <div>
                 <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">No Affiliation</p>
                 <p className="text-slate-400 text-xs leading-relaxed">
-                  InvestorTrack is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names and company references are used for factual, informational purposes only.
+                  CE Tendies is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names and company references are used for factual, informational purposes only.
                 </p>
               </div>
             </div>
@@ -81,7 +81,7 @@ export default function Footer() {
               <div>
                 <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">Not Investment Advice</p>
                 <p className="text-slate-400 text-xs leading-relaxed">
-                  All content on InvestorTrack is provided for informational and educational purposes only. Nothing on this platform constitutes financial, investment, legal, or tax advice. Always consult a qualified financial advisor before making investment decisions.
+                  All content on CE Tendies is provided for informational and educational purposes only. Nothing on this platform constitutes financial, investment, legal, or tax advice. Always consult a qualified financial advisor before making investment decisions.
                 </p>
               </div>
             </div>
@@ -89,7 +89,7 @@ export default function Footer() {
 
           <div className="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-slate-800">
             <p className="text-slate-500 text-xs">
-              © {new Date().getFullYear()} InvestorTrack. All rights reserved.
+              © {new Date().getFullYear()} CE Tendies. All rights reserved.
             </p>
             <p className="text-slate-500 text-xs mt-2 md:mt-0">
               Holdings data sourced from SEC EDGAR public filings. Not affiliated with any featured firm or individual.
