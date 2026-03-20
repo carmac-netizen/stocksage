@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TradingPlatformsDropdown } from "@/components/trading-platforms";
 import {
   Table,
   TableBody,
@@ -141,9 +142,12 @@ export default function TrendingStocks() {
                       </Badge>
                     </TableCell>
                     <TableCell className="py-4 px-6">
-                      <Button variant="link" className="text-primary hover:text-blue-700 p-0 h-auto">
-                        View
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button variant="link" className="text-primary hover:text-blue-700 p-0 h-auto">
+                          View
+                        </Button>
+                        <TradingPlatformsDropdown symbol={stock.symbol} size="sm" />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

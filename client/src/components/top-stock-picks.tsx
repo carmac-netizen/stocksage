@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TradingPlatformsDropdown } from "@/components/trading-platforms";
 import type { StockWithInvestors } from "@shared/schema";
 
 export default function TopStockPicks() {
@@ -114,9 +115,12 @@ export default function TopStockPicks() {
                       {stock.consensus}
                     </Badge>
                   </span>
-                  <Button variant="link" className="text-primary hover:text-blue-700 font-medium p-0 h-auto">
-                    View Details
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button variant="link" className="text-primary hover:text-blue-700 font-medium p-0 h-auto">
+                      View Details
+                    </Button>
+                    <TradingPlatformsDropdown symbol={stock.symbol} size="sm" />
+                  </div>
                 </div>
               </div>
             </CardContent>

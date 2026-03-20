@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
+import { TradingPlatformsCard } from "@/components/trading-platforms";
 import type { Stock } from "@shared/schema";
 
 export default function StockDetail() {
@@ -160,6 +161,18 @@ export default function StockDetail() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Trade {stock.symbol} On</CardTitle>
+            <p className="text-sm text-slate-500">
+              Open this stock directly on your preferred brokerage platform
+            </p>
+          </CardHeader>
+          <CardContent>
+            <TradingPlatformsCard symbol={stock.symbol} />
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
