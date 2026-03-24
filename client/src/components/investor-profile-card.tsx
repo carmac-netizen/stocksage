@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { BookMarked, Trophy, TrendingUp, Crown, Download, Star } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BookMarked, Trophy, Crown, Download, Layers, Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 import { useInvestorProfile, ALL_ACHIEVEMENTS, LEVELS } from "@/contexts/investor-profile-context";
 import { usePremium, FREE_WATCHLIST_LIMIT } from "@/contexts/premium-context";
-import { Link } from "wouter";
+import { getCardRarity, RARITIES } from "@/lib/card-rarity";
+import type { StockWithInvestors } from "@shared/schema";
+
+type Tab = "achievements" | "watchlist" | "collection";
 
 export default function InvestorProfileCard() {
   const {
@@ -16,16 +21,17 @@ export default function InvestorProfileCard() {
     progressToNext,
     unlockedAchievements,
     watchlist,
+    viewedStocks,
     exportWatchlistCSV,
   } = useInvestorProfile();
 
   const { isPremium, promptUpgrade } = usePremium();
-  const [showAchievements, setShowAchievements] = useState(false);
-  const [showWatchlist, setShowWatchlist] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab | null>(null);
 
-  const lockedAchievements = ALL_ACHIEVEMENTS.filter(
-    (a) => !unlockedAchievements.find((u) => u.id === a.id)
-  );
+  const { data: topStocks } = useQuery<StockWithInvestors[]>({
+    queryKey: ["/api/stocks/top"],
+    staleTime: 5 * 60 * 1000,
+  });
 
   const watchlistFull = !isPremium && watchlist.length >= FREE_WATCHLIST_LIMIT;
 
@@ -37,14 +43,30 @@ export default function InvestorProfileCard() {
     exportWatchlistCSV(watchlist);
   };
 
+  const toggleTab = (tab: Tab) =>
+    setActiveTab((prev) => (prev === tab ? null : tab));
+
+  const collectedCards = (topStocks ?? []).filter((s) =>
+    viewedStocks.includes(s.symbol)
+  );
+
+  const rarityBreakdown = Object.entries(RARITIES).map(([tier, r]) => ({
+    tier,
+    rarity: r,
+    count: collectedCards.filter((s) => getCardRarity(s.investorCount).tier === tier).length,
+  })).filter((x) => x.count > 0).reverse();
+
   return (
     <Card className={`mb-8 border-2 ${currentLevel.borderColor} ${currentLevel.bgColor}`}>
       <CardContent className="p-5">
+        {/* Top row: level + stats */}
         <div className="flex flex-col md:flex-row md:items-center gap-5">
           {/* Level badge */}
           <div className="flex items-center gap-4 flex-1">
-            <div className="relative">
-              <div className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${currentLevel.borderColor} bg-white shadow-sm shrink-0`}>
+            <div className="relative shrink-0">
+              <div
+                className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${currentLevel.borderColor} bg-white shadow-sm`}
+              >
                 <span className="text-2xl">{currentLevel.emoji}</span>
                 <span className="text-xs font-bold text-slate-500">Lv.{currentLevel.level}</span>
               </div>
@@ -74,7 +96,7 @@ export default function InvestorProfileCard() {
                   </div>
                   <Progress value={progressToNext} className="h-2" />
                   <p className="text-xs text-slate-400 mt-1">
-                    {nextLevel.minXP - totalXP} XP to next level — view stocks, read analyses, add to watchlist
+                    {nextLevel.minXP - totalXP} XP to next — view stocks, read analyses, add to watchlist
                   </p>
                 </div>
               ) : (
@@ -85,40 +107,36 @@ export default function InvestorProfileCard() {
             </div>
           </div>
 
-          {/* Stats */}
+          {/* Stat tiles */}
           <div className="flex gap-3 shrink-0 flex-wrap">
-            <button
-              onClick={() => { setShowWatchlist(!showWatchlist); setShowAchievements(false); }}
-              className={`flex flex-col items-center p-3 rounded-xl border transition-colors cursor-pointer min-w-[72px] ${
-                showWatchlist ? "bg-white border-slate-300 shadow-sm" : "bg-white/60 border-transparent hover:bg-white"
-              }`}
-            >
-              <BookMarked className="h-5 w-5 text-blue-600 mb-1" />
-              <span className="text-lg font-bold text-slate-900">
-                {watchlist.length}{!isPremium && `/${FREE_WATCHLIST_LIMIT}`}
-              </span>
-              <span className="text-xs text-slate-500">Watchlist</span>
-            </button>
-            <button
-              onClick={() => { setShowAchievements(!showAchievements); setShowWatchlist(false); }}
-              className={`flex flex-col items-center p-3 rounded-xl border transition-colors cursor-pointer min-w-[72px] ${
-                showAchievements ? "bg-white border-slate-300 shadow-sm" : "bg-white/60 border-transparent hover:bg-white"
-              }`}
-            >
-              <Trophy className="h-5 w-5 text-amber-500 mb-1" />
-              <span className="text-lg font-bold text-slate-900">
-                {unlockedAchievements.length}/{ALL_ACHIEVEMENTS.length}
-              </span>
-              <span className="text-xs text-slate-500">Badges</span>
-            </button>
-            <div className="flex flex-col items-center p-3 rounded-xl bg-white/60 min-w-[72px]">
-              <TrendingUp className="h-5 w-5 text-emerald-600 mb-1" />
-              <span className="text-lg font-bold text-slate-900">{LEVELS.length}</span>
-              <span className="text-xs text-slate-500">Levels</span>
-            </div>
+            <StatTile
+              icon={<Layers className="h-5 w-5 text-indigo-500" />}
+              value={`${collectedCards.length}`}
+              label="Cards"
+              active={activeTab === "collection"}
+              onClick={() => toggleTab("collection")}
+            />
+            <StatTile
+              icon={<BookMarked className="h-5 w-5 text-blue-600" />}
+              value={`${watchlist.length}${!isPremium ? `/${FREE_WATCHLIST_LIMIT}` : ""}`}
+              label="Watchlist"
+              active={activeTab === "watchlist"}
+              onClick={() => toggleTab("watchlist")}
+            />
+            <StatTile
+              icon={<Trophy className="h-5 w-5 text-amber-500" />}
+              value={`${unlockedAchievements.length}/${ALL_ACHIEVEMENTS.length}`}
+              label="Badges"
+              active={activeTab === "achievements"}
+              onClick={() => toggleTab("achievements")}
+            />
             {!isPremium ? (
               <button
-                onClick={() => promptUpgrade("Unlock Premium to get an unlimited watchlist, portfolio overlap intelligence, CSV export, and 2× XP on all research actions.")}
+                onClick={() =>
+                  promptUpgrade(
+                    "Upgrade to Premium for unlimited watchlist, portfolio overlap intelligence, CSV export, and 2× XP."
+                  )
+                }
                 className="flex flex-col items-center p-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors cursor-pointer min-w-[72px]"
               >
                 <Crown className="h-5 w-5 text-amber-500 mb-1" />
@@ -140,13 +158,17 @@ export default function InvestorProfileCard() {
         </div>
 
         {/* Watchlist full warning */}
-        {watchlistFull && !showWatchlist && (
+        {watchlistFull && activeTab !== "watchlist" && (
           <div className="mt-4 flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5">
             <Crown className="h-4 w-4 text-amber-500 shrink-0" />
             <p className="text-sm text-amber-700 flex-1">
               Watchlist full ({FREE_WATCHLIST_LIMIT}/{FREE_WATCHLIST_LIMIT}).{" "}
               <button
-                onClick={() => promptUpgrade(`Upgrade to Premium for an unlimited watchlist. You've used all ${FREE_WATCHLIST_LIMIT} free slots.`)}
+                onClick={() =>
+                  promptUpgrade(
+                    `Upgrade to Premium for an unlimited watchlist. You've used all ${FREE_WATCHLIST_LIMIT} free slots.`
+                  )
+                }
                 className="font-semibold underline hover:no-underline"
               >
                 Upgrade for unlimited →
@@ -155,56 +177,138 @@ export default function InvestorProfileCard() {
           </div>
         )}
 
-        {/* Expandable: Achievements */}
-        {showAchievements && (
+        {/* ── Collection tab ── */}
+        {activeTab === "collection" && (
+          <div className="mt-5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <Layers className="h-4 w-4 text-indigo-500" /> Your Card Collection
+                <span className="font-normal text-slate-400">
+                  ({collectedCards.length} discovered)
+                </span>
+              </h4>
+              {rarityBreakdown.length > 0 && (
+                <div className="flex gap-1.5 flex-wrap">
+                  {rarityBreakdown.map(({ tier, rarity, count }) => (
+                    <span
+                      key={tier}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                      style={{ borderColor: rarity.borderColor, color: rarity.headerBg.includes("#7c3aed") ? "#7c3aed" : rarity.borderColor }}
+                    >
+                      {rarity.emoji} {count}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {collectedCards.length === 0 ? (
+              <div className="text-center py-6 text-slate-400">
+                <Layers className="h-10 w-10 mx-auto mb-2 opacity-20" />
+                <p className="text-sm font-medium">No cards collected yet</p>
+                <p className="text-xs mt-1">
+                  Visit any stock's detail page to collect its card and earn XP based on rarity
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+                {collectedCards.map((stock) => {
+                  const r = getCardRarity(stock.investorCount);
+                  return (
+                    <Link key={stock.symbol} href={`/stock/${stock.symbol}`}>
+                      <div
+                        className="collection-card-mini"
+                        style={{
+                          borderColor: r.borderColor,
+                          background: r.artBg,
+                          boxShadow: `0 2px 8px ${r.glowColor}`,
+                        }}
+                        title={`${stock.name} — ${r.label}`}
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: r.artText }}>
+                          {r.label}
+                        </span>
+                        <span
+                          className="text-sm font-black"
+                          style={{ color: r.artText }}
+                        >
+                          {stock.symbol}
+                        </span>
+                        <span className="text-[9px] text-slate-400 leading-tight text-center line-clamp-1">
+                          {stock.name.split(" ")[0]}
+                        </span>
+                        <div className="flex gap-0.5 mt-1">
+                          {Array.from({ length: r.stars }).map((_, i) => (
+                            <Star key={i} className="h-2 w-2 fill-current" style={{ color: r.borderColor }} />
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Achievements tab ── */}
+        {activeTab === "achievements" && (
           <div className="mt-5 pt-4 border-t border-slate-200">
             <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
               <Trophy className="h-4 w-4 text-amber-500" /> Achievements
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
               {ALL_ACHIEVEMENTS.map((ach) => {
-                const isUnlocked = !!unlockedAchievements.find((u) => u.id === ach.id);
+                const unlocked = !!unlockedAchievements.find((u) => u.id === ach.id);
                 return (
                   <div
                     key={ach.id}
                     title={`${ach.title}: ${ach.description}${ach.xp ? ` (+${ach.xp} XP)` : ""}`}
                     className={`flex flex-col items-center p-2.5 rounded-lg border text-center transition-all ${
-                      isUnlocked
+                      unlocked
                         ? "bg-white border-amber-200 shadow-sm"
                         : "bg-slate-50 border-slate-200 opacity-50"
                     }`}
                   >
-                    <span className="text-xl mb-1">{isUnlocked ? ach.icon : "🔒"}</span>
-                    <span className={`text-xs font-medium leading-tight ${isUnlocked ? "text-slate-800" : "text-slate-400"}`}>
+                    <span className="text-xl mb-1">{unlocked ? ach.icon : "🔒"}</span>
+                    <span className={`text-xs font-medium leading-tight ${unlocked ? "text-slate-800" : "text-slate-400"}`}>
                       {ach.title}
                     </span>
-                    {isUnlocked && ach.xp > 0 && (
+                    {unlocked && ach.xp > 0 && (
                       <span className="text-[10px] text-emerald-600 font-semibold mt-0.5">+{ach.xp} XP</span>
                     )}
                   </div>
                 );
               })}
             </div>
-            {lockedAchievements.length > 0 && (
+            {ALL_ACHIEVEMENTS.length - unlockedAchievements.length > 0 && (
               <p className="text-xs text-slate-400 mt-3 text-center">
-                {lockedAchievements.length} badges still to unlock — keep exploring!
+                {ALL_ACHIEVEMENTS.length - unlockedAchievements.length} badges still to unlock
               </p>
             )}
           </div>
         )}
 
-        {/* Expandable: Watchlist */}
-        {showWatchlist && (
+        {/* ── Watchlist tab ── */}
+        {activeTab === "watchlist" && (
           <div className="mt-5 pt-4 border-t border-slate-200">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                 <BookMarked className="h-4 w-4 text-blue-600" /> Your Watchlist
                 {!isPremium && (
                   <span className="text-xs text-slate-400 font-normal">
-                    ({watchlist.length}/{FREE_WATCHLIST_LIMIT} — <button
-                      onClick={() => promptUpgrade(`Upgrade to Premium for unlimited watchlist slots. You've used ${watchlist.length} of ${FREE_WATCHLIST_LIMIT}.`)}
+                    ({watchlist.length}/{FREE_WATCHLIST_LIMIT} —{" "}
+                    <button
+                      onClick={() =>
+                        promptUpgrade(
+                          `Upgrade to Premium for unlimited watchlist. You've used ${watchlist.length} of ${FREE_WATCHLIST_LIMIT}.`
+                        )
+                      }
                       className="text-amber-600 hover:underline font-medium"
-                    >upgrade for unlimited</button>)
+                    >
+                      upgrade for unlimited
+                    </button>
+                    )
                   </span>
                 )}
               </h4>
@@ -218,7 +322,7 @@ export default function InvestorProfileCard() {
               <div className="text-center py-6 text-slate-400">
                 <BookMarked className="h-8 w-8 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No stocks saved yet</p>
-                <p className="text-xs mt-1">Hit the ⭐ icon on any stock to add it here</p>
+                <p className="text-xs mt-1">Hit the ⭐ icon on any card to save it here</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -239,5 +343,32 @@ export default function InvestorProfileCard() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function StatTile({
+  icon,
+  value,
+  label,
+  active,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex flex-col items-center p-3 rounded-xl border transition-colors cursor-pointer min-w-[72px] ${
+        active ? "bg-white border-slate-300 shadow-sm" : "bg-white/60 border-transparent hover:bg-white"
+      }`}
+    >
+      {icon}
+      <span className="text-lg font-bold text-slate-900 mt-1">{value}</span>
+      <span className="text-xs text-slate-500">{label}</span>
+    </button>
   );
 }

@@ -72,6 +72,7 @@ interface InvestorProfileContextType {
   achievements: Achievement[];
   unlockedAchievements: Achievement[];
   watchlist: WatchlistItem[];
+  viewedStocks: string[];
   isWatchlisted: (symbol: string) => boolean;
   toggleWatchlist: (stock: { symbol: string; name: string; sector: string }) => void;
   exportWatchlistCSV: (watchlist: WatchlistItem[]) => void;
@@ -284,6 +285,7 @@ export function InvestorProfileProvider({ children }: { children: ReactNode }) {
       achievements: ALL_ACHIEVEMENTS,
       unlockedAchievements,
       watchlist: state.watchlist,
+      viewedStocks: state.viewedStocks,
       isWatchlisted,
       toggleWatchlist,
       exportWatchlistCSV,
