@@ -3,8 +3,10 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PremiumProvider } from "@/contexts/premium-context";
 import { InvestorProfileProvider } from "@/contexts/investor-profile-context";
 import AchievementToast from "@/components/achievement-toast";
+import PremiumModal from "@/components/premium-modal";
 import Dashboard from "@/pages/dashboard";
 import StockDetail from "@/pages/stock-detail";
 import InvestorDetail from "@/pages/investor-detail";
@@ -25,11 +27,14 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <InvestorProfileProvider>
-          <Toaster />
-          <AchievementToast />
-          <Router />
-        </InvestorProfileProvider>
+        <PremiumProvider>
+          <InvestorProfileProvider>
+            <Toaster />
+            <AchievementToast />
+            <PremiumModal />
+            <Router />
+          </InvestorProfileProvider>
+        </PremiumProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

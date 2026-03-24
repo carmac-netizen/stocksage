@@ -62,6 +62,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Premium: Portfolio Overlap Intelligence — must be before /api/stocks/:id
+  app.get("/api/stocks/overlap", async (_req, res) => {
+    try {
+      const overlap = await storage.getStockOverlap();
+      res.json(overlap);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch stock overlap data" });
+    }
+  });
+
   app.get("/api/stocks/:id", async (req, res) => {
     try {
       const stock = await storage.getStock(req.params.id);

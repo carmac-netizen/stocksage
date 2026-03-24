@@ -112,3 +112,9 @@ export type InvestorSummary = {
   mostActiveStock: string;
   consensusPlays: MarketConsensus[];
 };
+
+export type StockOverlap = Stock & {
+  investorCount: number;
+  investorNames: string[];
+  convictionScore: number; // 0–100
+};

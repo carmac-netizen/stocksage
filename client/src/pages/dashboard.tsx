@@ -8,6 +8,7 @@ import InsightCards from "@/components/insight-cards";
 import InvestorInsights from "@/components/investor-insights";
 import GeopoliticalRisk from "@/components/geopolitical-risk";
 import InvestorProfileCard from "@/components/investor-profile-card";
+import PortfolioOverlap from "@/components/portfolio-overlap";
 import Footer from "@/components/footer";
 
 export default function Dashboard() {
@@ -32,6 +33,7 @@ export default function Dashboard() {
         <FeaturedInvestors />
         <InvestorInsights />
         <TrendingStocks />
+        <PortfolioOverlap />
         <GeopoliticalRisk />
         <InsightCards />
       </main>

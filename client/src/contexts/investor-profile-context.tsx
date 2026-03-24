@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { usePremium, FREE_WATCHLIST_LIMIT } from "@/contexts/premium-context";
 
 export interface Achievement {
   id: string;
@@ -73,6 +74,7 @@ interface InvestorProfileContextType {
   watchlist: WatchlistItem[];
   isWatchlisted: (symbol: string) => boolean;
   toggleWatchlist: (stock: { symbol: string; name: string; sector: string }) => void;
+  exportWatchlistCSV: (watchlist: WatchlistItem[]) => void;
   trackAction: (action: "view-stock" | "trade-click" | "geo-dive" | "thesis-read", meta?: string) => void;
   latestUnlock: Achievement | null;
   clearLatestUnlock: () => void;
@@ -104,6 +106,7 @@ function getLevelForXP(totalXP: number): InvestorLevel {
 export function InvestorProfileProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProfileState>(loadState);
   const [latestUnlock, setLatestUnlock] = useState<Achievement | null>(null);
+  const { isPremium, promptUpgrade } = usePremium();
 
   useEffect(() => {
     saveState(state);
@@ -201,6 +204,26 @@ export function InvestorProfileProvider({ children }: { children: ReactNode }) {
     });
   }, [addXP, unlockAchievement]);
 
+  const exportWatchlistCSV = useCallback((watchlist: WatchlistItem[]) => {
+    const rows = [
+      ["Symbol", "Name", "Sector", "Added Date"],
+      ...watchlist.map(w => [
+        w.symbol,
+        w.name,
+        w.sector,
+        new Date(w.addedAt).toLocaleDateString(),
+      ]),
+    ];
+    const csv = rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ce-tendies-watchlist.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
   const toggleWatchlist = useCallback((stock: { symbol: string; name: string; sector: string }) => {
     setState(prev => {
       const exists = prev.watchlist.find(w => w.symbol === stock.symbol);
@@ -210,6 +233,11 @@ export function InvestorProfileProvider({ children }: { children: ReactNode }) {
       if (exists) {
         updated = { ...prev, watchlist: prev.watchlist.filter(w => w.symbol !== stock.symbol) };
       } else {
+        // Enforce free tier watchlist cap
+        if (!isPremium && prev.watchlist.length >= FREE_WATCHLIST_LIMIT) {
+          promptUpgrade(`You've reached the free watchlist limit of ${FREE_WATCHLIST_LIMIT} stocks. Upgrade to Premium for an unlimited watchlist.`);
+          return prev;
+        }
         updated = addXP(25, {
           ...prev,
           watchlist: [...prev.watchlist, { ...stock, addedAt: Date.now() }],
@@ -258,6 +286,7 @@ export function InvestorProfileProvider({ children }: { children: ReactNode }) {
       watchlist: state.watchlist,
       isWatchlisted,
       toggleWatchlist,
+      exportWatchlistCSV,
       trackAction,
       latestUnlock,
       clearLatestUnlock,

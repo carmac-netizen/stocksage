@@ -12,6 +12,7 @@ import {
   type InvestorInsight,
   type MarketConsensus,
   type InvestorSummary,
+  type StockOverlap,
   investors,
   stocks,
   holdings,
@@ -52,6 +53,9 @@ export interface IStorage {
   getInvestorInsights(): Promise<InvestorInsight[]>;
   getInvestorSummary(): Promise<InvestorSummary>;
   getMarketConsensus(): Promise<MarketConsensus[]>;
+
+  // Premium: overlap intelligence
+  getStockOverlap(): Promise<StockOverlap[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -307,6 +311,36 @@ export class DatabaseStorage implements IStorage {
       mostActiveStock,
       consensusPlays: await this.getMarketConsensus(),
     };
+  }
+
+  async getStockOverlap(): Promise<StockOverlap[]> {
+    const allStocks = await db.select().from(stocks);
+    const allInvestors = await db.select().from(investors);
+    const totalInvestors = allInvestors.length;
+
+    const results: StockOverlap[] = [];
+
+    for (const stock of allStocks) {
+      const stockHoldings = await db.select().from(holdings).where(eq(holdings.stockId, stock.id));
+      if (stockHoldings.length < 2) continue;
+
+      const investorNames: string[] = [];
+      for (const h of stockHoldings) {
+        const inv = allInvestors.find(i => i.id === h.investorId);
+        if (inv) investorNames.push(inv.name);
+      }
+
+      const convictionScore = Math.round((stockHoldings.length / totalInvestors) * 100);
+
+      results.push({
+        ...stock,
+        investorCount: stockHoldings.length,
+        investorNames,
+        convictionScore,
+      });
+    }
+
+    return results.sort((a, b) => b.investorCount - a.investorCount);
   }
 
   async getMarketConsensus(): Promise<MarketConsensus[]> {
