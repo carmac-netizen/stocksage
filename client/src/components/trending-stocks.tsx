@@ -16,12 +16,24 @@ import {
 } from "@/components/ui/table";
 import type { StockWithInvestors } from "@shared/schema";
 
-export default function TrendingStocks() {
-  const { data: stocks, isLoading } = useQuery<StockWithInvestors[]>({
+interface Props {
+  searchQuery?: string;
+  sectorFilter?: string;
+}
+
+export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props) {
+  const { data: allStocks, isLoading } = useQuery<StockWithInvestors[]>({
     queryKey: ["/api/stocks/trending"],
     staleTime: 5 * 60 * 1000,
   });
   const { isWatchlisted, toggleWatchlist } = useInvestorProfile();
+
+  const stocks = allStocks?.filter((s) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (q && !s.symbol.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q)) return false;
+    if (sectorFilter && sectorFilter !== "all" && s.sector.toLowerCase() !== sectorFilter) return false;
+    return true;
+  });
 
   if (isLoading) {
     return (

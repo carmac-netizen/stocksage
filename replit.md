@@ -108,6 +108,28 @@ The application uses four main tables:
 
 ## Recent Changes
 
+### March 31, 2026 - Collectible Card System + Premium + Gamification
+- ✅ Full collectible card theme: 5 rarity tiers (Common → Uncommon → Rare → Mythic → Legendary)
+  - Rarity determined by number of legendary investors holding the stock
+  - Animated CSS effects: foil shimmer sweep on Rare+, rainbow border pulse on Legendary, mythic glow
+  - `StockCard` component with sector-themed artwork block, stats row, investor strip, action bar
+  - `client/src/lib/card-rarity.ts` — rarity definitions, sector art palettes, `getCardRarity()`
+- ✅ Premium tier: `PremiumProvider` → `InvestorProfileProvider` in App.tsx, `PremiumModal` at root
+  - Free: 10-stock watchlist cap (FREE_WATCHLIST_LIMIT), portfolio overlap top 3 only (rest blurred)
+  - Premium: unlimited watchlist, CSV export, full overlap table, premium badge on profile card
+- ✅ Profile card gamification: XP/level system, 3 expandable tabs — Cards (collection), Watchlist, Badges
+  - Collection tab shows all viewed stocks as mini rarity cards with foil borders
+  - Watchlist tab has CSV export (premium) and slot counter (free: X/10)
+  - Achievement tab shows all 13 badges, locked/unlocked state
+- ✅ Hero section filters now actively filter: TopStockPicks, FeaturedInvestors, TrendingStocks
+  - Search: matches symbol, name, company
+  - Sector filter wired to card grid and trending table
+  - Investor filter shows only stocks/investors matching selection
+  - Performance filter: top-performers (isPositive) and high-conviction (3+ investors)
+- ✅ Portfolio Overlap Intelligence on dashboard (premium feature with blur gate for free users)
+- ✅ Vite Fast Refresh warning fixed: ALL_ACHIEVEMENTS + LEVELS extracted to `client/src/lib/investor-profile-data.ts`
+- ✅ Route ordering fix: `/api/stocks/overlap` moved before `/api/stocks/:id` wildcard
+
 ### July 29, 2025 - Database Migration Complete
 - ✅ Successfully migrated from in-memory storage to PostgreSQL database
 - ✅ Created comprehensive database schema with proper relations

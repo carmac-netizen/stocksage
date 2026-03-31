@@ -11,28 +11,29 @@ import InvestorProfileCard from "@/components/investor-profile-card";
 import PortfolioOverlap from "@/components/portfolio-overlap";
 import Footer from "@/components/footer";
 
+export interface DashboardFilters {
+  investor?: string;
+  sector?: string;
+  performance?: string;
+}
+
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [filters, setFilters] = useState<{ investor?: string; sector?: string; performance?: string }>({});
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-  };
-
-  const handleFilterChange = (newFilters: { investor?: string; sector?: string; performance?: string }) => {
-    setFilters(newFilters);
-  };
+  const [filters, setFilters] = useState<DashboardFilters>({});
 
   return (
     <div className="min-h-screen bg-slate-50">
       <Header />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <HeroSection onSearch={handleSearch} onFilterChange={handleFilterChange} />
+        <HeroSection
+          onSearch={setSearchQuery}
+          onFilterChange={setFilters}
+        />
         <InvestorProfileCard />
-        <TopStockPicks />
-        <FeaturedInvestors />
+        <TopStockPicks searchQuery={searchQuery} filters={filters} />
+        <FeaturedInvestors investorFilter={filters.investor} searchQuery={searchQuery} />
         <InvestorInsights />
-        <TrendingStocks />
+        <TrendingStocks searchQuery={searchQuery} sectorFilter={filters.sector} />
         <PortfolioOverlap />
         <GeopoliticalRisk />
         <InsightCards />

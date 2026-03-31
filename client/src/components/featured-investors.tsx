@@ -4,10 +4,25 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { InvestorWithActivities } from "@shared/schema";
 
-export default function FeaturedInvestors() {
-  const { data: investors, isLoading } = useQuery<InvestorWithActivities[]>({
+interface Props {
+  investorFilter?: string;
+  searchQuery?: string;
+}
+
+export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: Props) {
+  const { data: allInvestors, isLoading } = useQuery<InvestorWithActivities[]>({
     queryKey: ["/api/investors/featured"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const investors = allInvestors?.filter((inv) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (q && !inv.name.toLowerCase().includes(q) && !inv.company.toLowerCase().includes(q)) return false;
+    if (investorFilter && investorFilter !== "all") {
+      const slug = investorFilter.replace(/-/g, " ");
+      if (!inv.name.toLowerCase().includes(slug)) return false;
+    }
+    return true;
   });
 
   if (isLoading) {
@@ -36,7 +51,7 @@ export default function FeaturedInvestors() {
     );
   }
 
-  if (!investors || investors.length === 0) {
+  if (!investors || (investors.length === 0 && !isLoading)) {
     return (
       <section className="mb-12">
         <div className="flex items-center justify-between mb-6">

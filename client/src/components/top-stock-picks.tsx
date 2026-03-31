@@ -1,16 +1,44 @@
 import { useQuery } from "@tanstack/react-query";
-import { Layers, Sparkles } from "lucide-react";
+import { Layers, Filter } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import StockCard from "@/components/stock-card";
 import type { StockWithInvestors } from "@shared/schema";
 import { RARITIES, getCardRarity } from "@/lib/card-rarity";
+import type { DashboardFilters } from "@/pages/dashboard";
 
-export default function TopStockPicks() {
-  const { data: stocks, isLoading } = useQuery<StockWithInvestors[]>({
+interface Props {
+  searchQuery?: string;
+  filters?: DashboardFilters;
+}
+
+function applyFilters(stocks: StockWithInvestors[], searchQuery = "", filters: DashboardFilters = {}) {
+  const q = searchQuery.toLowerCase().trim();
+  return stocks.filter((s) => {
+    if (q && !s.symbol.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q)) return false;
+    if (filters.sector && filters.sector !== "all" && s.sector.toLowerCase() !== filters.sector) return false;
+    if (filters.investor && filters.investor !== "all") {
+      const slug = filters.investor.replace(/-/g, " ");
+      const held = s.topInvestors.some((inv) => inv.name.toLowerCase().includes(slug));
+      if (!held) return false;
+    }
+    if (filters.performance && filters.performance !== "all") {
+      if (filters.performance === "top-performers" && !s.isPositive) return false;
+      if (filters.performance === "high-conviction" && s.investorCount < 3) return false;
+    }
+    return true;
+  });
+}
+
+export default function TopStockPicks({ searchQuery = "", filters = {} }: Props) {
+  const { data: allStocks, isLoading } = useQuery<StockWithInvestors[]>({
     queryKey: ["/api/stocks/top"],
     staleTime: 5 * 60 * 1000,
   });
+
+  const stocks = allStocks ? applyFilters(allStocks, searchQuery, filters) : undefined;
+  const isFiltered = !!(searchQuery || (filters.sector && filters.sector !== "all") ||
+    (filters.investor && filters.investor !== "all") ||
+    (filters.performance && filters.performance !== "all"));
 
   if (isLoading) {
     return (
@@ -46,10 +74,12 @@ export default function TopStockPicks() {
   if (!stocks || stocks.length === 0) {
     return (
       <section className="mb-12">
-        <SectionHeader count={0} />
+        <SectionHeader count={0} stocks={[]} isFiltered={isFiltered} />
         <Card>
           <CardContent className="p-8 text-center">
-            <p className="text-slate-500">No stock data available</p>
+            <p className="text-slate-500">
+              {isFiltered ? "No cards match your filters — try adjusting the search or sector." : "No stock data available"}
+            </p>
           </CardContent>
         </Card>
       </section>
@@ -58,7 +88,7 @@ export default function TopStockPicks() {
 
   return (
     <section className="mb-12">
-      <SectionHeader count={stocks.length} stocks={stocks} />
+      <SectionHeader count={stocks.length} stocks={stocks} isFiltered={isFiltered} />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {stocks.map((stock) => (
           <StockCard key={stock.id} stock={stock} />
@@ -72,10 +102,12 @@ function SectionHeader({
   count,
   stocks,
   loading,
+  isFiltered,
 }: {
   count: number;
   stocks?: StockWithInvestors[];
   loading?: boolean;
+  isFiltered?: boolean;
 }) {
   const rarityCounts = stocks
     ? Object.fromEntries(
