@@ -41,15 +41,19 @@ export default function StockCard({ stock }: StockCardProps) {
   return (
     <div
       className={cardClass}
-      style={{
-        borderColor: rarity.borderColor,
-        boxShadow: `0 0 0 2px ${rarity.borderColor}, 0 8px 32px ${rarity.glowColor}`,
-      }}
+      style={
+        rarity.tier === "common" || rarity.tier === "uncommon"
+          ? {
+              borderColor: rarity.borderColor,
+              boxShadow: `0 0 0 2px ${rarity.borderColor}, 0 6px 24px ${rarity.glowColor}`,
+            }
+          : undefined
+      }
     >
       {/* Rarity header band */}
       <div
-        className="rarity-header"
-        style={{ background: rarity.headerBg }}
+        className={`rarity-header${rarity.headerClassName ? ` ${rarity.headerClassName}` : ""}`}
+        style={rarity.headerBg ? { background: rarity.headerBg } : undefined}
       >
         <div className="flex items-center gap-1.5">
           {rarity.holographic && <Sparkles className="h-3.5 w-3.5 text-white" />}

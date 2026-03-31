@@ -218,21 +218,18 @@ export default function InvestorProfileCard() {
                   return (
                     <Link key={stock.symbol} href={`/stock/${stock.symbol}`}>
                       <div
-                        className="collection-card-mini"
+                        className={`collection-card-mini${r.holographic ? " collection-card-mini-legendary" : ""}`}
                         style={{
-                          borderColor: r.borderColor,
+                          borderColor: r.holographic ? "transparent" : r.borderColor,
                           background: r.artBg,
-                          boxShadow: `0 2px 8px ${r.glowColor}`,
+                          boxShadow: r.holographic ? undefined : `0 2px 8px ${r.glowColor}`,
                         }}
                         title={`${stock.name} — ${r.label}`}
                       >
                         <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: r.artText }}>
                           {r.label}
                         </span>
-                        <span
-                          className="text-sm font-black"
-                          style={{ color: r.artText }}
-                        >
+                        <span className="text-sm font-black" style={{ color: r.artText }}>
                           {stock.symbol}
                         </span>
                         <span className="text-[9px] text-slate-400 leading-tight text-center line-clamp-1">
@@ -240,7 +237,7 @@ export default function InvestorProfileCard() {
                         </span>
                         <div className="flex gap-0.5 mt-1">
                           {Array.from({ length: r.stars }).map((_, i) => (
-                            <Star key={i} className="h-2 w-2 fill-current" style={{ color: r.borderColor }} />
+                            <Star key={i} className="h-2 w-2 fill-current" style={{ color: r.holographic ? "#f8fafc" : r.borderColor }} />
                           ))}
                         </div>
                       </div>
