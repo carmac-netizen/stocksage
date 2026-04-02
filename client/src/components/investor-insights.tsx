@@ -24,12 +24,12 @@ export default function InvestorInsights() {
   if (insightsLoading || summaryLoading || consensusLoading) {
     return (
       <section className="mb-12">
-        <h2 className="text-2xl font-bold text-slate-900 mb-6">Top 10 Investor Insights</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-6">Top 10 Investor Insights</h2>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i} className="animate-pulse bg-card border-border">
               <CardContent className="p-6">
-                <div className="h-32 bg-slate-200 rounded"></div>
+                <div className="h-32 bg-muted rounded" />
               </CardContent>
             </Card>
           ))}
@@ -40,151 +40,146 @@ export default function InvestorInsights() {
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case 'sector_focus': return Target;
-      case 'market_move': return TrendingUp;
-      case 'strategy_change': return Brain;
-      case 'performance_alert': return AlertTriangle;
+      case "sector_focus": return Target;
+      case "market_move": return TrendingUp;
+      case "strategy_change": return Brain;
+      case "performance_alert": return AlertTriangle;
       default: return Star;
     }
   };
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryStyle = (category: string) => {
     switch (category) {
-      case 'sector_focus': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'market_move': return 'bg-green-100 text-green-800 border-green-200';
-      case 'strategy_change': return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'performance_alert': return 'bg-orange-100 text-orange-800 border-orange-200';
-      default: return 'bg-slate-100 text-slate-800 border-slate-200';
+      case "sector_focus":      return "bg-blue-500/15 text-blue-400 border-blue-500/30";
+      case "market_move":       return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+      case "strategy_change":   return "bg-violet-500/15 text-violet-400 border-violet-500/30";
+      case "performance_alert": return "bg-amber-500/15 text-amber-400 border-amber-500/30";
+      default:                  return "bg-muted text-muted-foreground border-border";
     }
   };
 
-  const getImpactColor = (impact: string) => {
+  const getImpactStyle = (impact: string) => {
     switch (impact) {
-      case 'high': return 'bg-red-100 text-red-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'low': return 'bg-green-100 text-green-800';
-      default: return 'bg-slate-100 text-slate-800';
+      case "high":   return "bg-danger/15 text-danger border-danger/30";
+      case "medium": return "bg-warning/15 text-warning border-warning/30";
+      case "low":    return "bg-success/15 text-success border-success/30";
+      default:       return "bg-muted text-muted-foreground border-border";
     }
   };
 
-  const getSentimentColor = (sentiment: string) => {
+  const getSentimentStyle = (sentiment: string) => {
     switch (sentiment) {
-      case 'bullish': return 'text-success bg-success/10';
-      case 'bearish': return 'text-danger bg-danger/10';
-      default: return 'text-warning bg-warning/10';
+      case "bullish": return "bg-success/15 text-success";
+      case "bearish": return "bg-danger/15 text-danger";
+      default:        return "bg-warning/15 text-warning";
     }
   };
+
+  const summaryCards = [
+    {
+      icon: TrendingUp,
+      label: "Total AUM",
+      value: summary?.totalAUM,
+      surface: "bg-blue-950/50 border-blue-800/40",
+      iconBg: "bg-blue-500/20",
+      iconColor: "text-blue-400",
+    },
+    {
+      icon: Star,
+      label: "Avg 10Y Return",
+      value: summary?.avgReturn,
+      surface: "bg-emerald-950/50 border-emerald-800/40",
+      iconBg: "bg-emerald-500/20",
+      iconColor: "text-emerald-400",
+    },
+    {
+      icon: Target,
+      label: "Top Sector",
+      value: summary?.topSector,
+      surface: "bg-violet-950/50 border-violet-800/40",
+      iconBg: "bg-violet-500/20",
+      iconColor: "text-violet-400",
+    },
+    {
+      icon: Users,
+      label: "Hot Stock",
+      value: summary?.mostActiveStock,
+      surface: "bg-amber-950/50 border-amber-800/40",
+      iconBg: "bg-amber-500/20",
+      iconColor: "text-amber-400",
+    },
+  ];
 
   return (
     <section className="mb-12">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-2xl font-bold text-slate-900">Top 10 Investor Insights</h2>
-        <Button variant="link" className="text-primary hover:text-blue-700 font-medium">
+        <h2 className="text-2xl font-bold text-foreground">Top 10 Investor Insights</h2>
+        <Button variant="link" className="text-primary hover:text-primary/80 font-medium p-0">
           View All Insights
         </Button>
       </div>
 
-      {/* Data & Affiliation Disclaimer */}
-      <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-6 text-xs text-blue-700">
-        <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
+      {/* Disclaimer */}
+      <div className="flex items-start gap-2.5 bg-blue-950/40 border border-blue-800/40 rounded-lg px-4 py-3 mb-6 text-xs text-blue-300">
+        <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-400" />
         <span>
-          <strong>Data notice:</strong> Portfolio holdings shown are sourced from publicly available SEC 13F filings, updated quarterly (up to 45 days behind current positions).
-          CE Tendies is <strong>not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
+          <strong className="text-blue-200">Data notice:</strong> Portfolio holdings shown are sourced from publicly available SEC 13F filings, updated quarterly (up to 45 days behind current positions).
+          CE Tendies is <strong className="text-blue-200">not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
           All references are for informational purposes only and do not constitute investment advice.
         </span>
       </div>
-      
+
       {/* Summary Cards */}
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 border-blue-200">
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
-                  <TrendingUp className="h-6 w-6 text-white" />
+          {summaryCards.map(({ icon: Icon, label, value, surface, iconBg, iconColor }) => (
+            <Card key={label} className={`border ${surface}`}>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-3">
+                  <div className={`w-11 h-11 ${iconBg} rounded-lg flex items-center justify-center shrink-0`}>
+                    <Icon className={`h-5 w-5 ${iconColor}`} />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
+                    <p className="text-xl font-bold text-foreground leading-tight mt-0.5">{value}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm text-slate-600">Total AUM</p>
-                  <p className="text-2xl font-bold text-slate-900">{summary.totalAUM}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-green-50 to-emerald-100 border-green-200">
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-success rounded-lg flex items-center justify-center">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Avg 10Y Return</p>
-                  <p className="text-2xl font-bold text-slate-900">{summary.avgReturn}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-purple-50 to-violet-100 border-purple-200">
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-violet-600 rounded-lg flex items-center justify-center">
-                  <Target className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Top Sector</p>
-                  <p className="text-xl font-bold text-slate-900">{summary.topSector}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-orange-50 to-red-100 border-orange-200">
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center">
-                  <Users className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Hot Stock</p>
-                  <p className="text-xl font-bold text-slate-900">{summary.mostActiveStock}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
       {/* Market Consensus */}
       {consensus && consensus.length > 0 && (
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Users className="h-5 w-5" />
-              <span>Market Consensus by Sector</span>
+        <Card className="mb-8 bg-card border-border">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-foreground text-lg">
+              <Users className="h-5 w-5 text-primary" />
+              Market Consensus by Sector
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {consensus.map((item) => (
-                <div key={item.sector} className="border border-slate-200 rounded-lg p-4">
+                <div key={item.sector} className="bg-muted/50 border border-border rounded-lg p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-semibold text-slate-900">{item.sector}</h4>
-                    <Badge className={getSentimentColor(item.sentiment)}>
+                    <h4 className="font-semibold text-foreground text-sm">{item.sector}</h4>
+                    <Badge className={`text-xs font-semibold border-0 ${getSentimentStyle(item.sentiment)}`}>
                       {item.sentiment}
                     </Badge>
                   </div>
-                  <div className="space-y-2 text-sm">
+                  <div className="space-y-1.5 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Investors:</span>
-                      <span className="font-medium">{item.investorCount}</span>
+                      <span className="text-muted-foreground">Investors:</span>
+                      <span className="font-medium text-foreground">{item.investorCount}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Avg Return:</span>
+                      <span className="text-muted-foreground">Avg Return:</span>
                       <span className="font-medium text-success">{item.avgReturn}</span>
                     </div>
-                    <div className="text-slate-600">
-                      <span className="text-xs">Top: {item.topInvestors.join(', ')}</span>
+                    <div className="text-muted-foreground text-xs">
+                      Top: {item.topInvestors.join(", ")}
                     </div>
                   </div>
                 </div>
@@ -196,43 +191,43 @@ export default function InvestorInsights() {
 
       {/* Latest Insights */}
       {insights && insights.length > 0 && (
-        <div className="space-y-6">
-          <h3 className="text-xl font-bold text-slate-900">Latest Insights</h3>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-5">
+          <h3 className="text-lg font-bold text-foreground">Latest Insights</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {insights.slice(0, 6).map((insight) => {
               const IconComponent = getCategoryIcon(insight.category);
               return (
-                <Card key={insight.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center space-x-3">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getCategoryColor(insight.category)}`}>
-                          <IconComponent className="h-5 w-5" />
+                <Card key={insight.id} className="bg-card border-border hover:border-primary/30 transition-colors">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center border ${getCategoryStyle(insight.category)}`}>
+                          <IconComponent className="h-4 w-4" />
                         </div>
                         <div>
-                          <h4 className="font-semibold text-slate-900">{insight.title}</h4>
-                          <p className="text-sm text-slate-600">by {insight.investorName}</p>
+                          <h4 className="font-semibold text-foreground text-sm">{insight.title}</h4>
+                          <p className="text-xs text-muted-foreground">by {insight.investorName}</p>
                         </div>
                       </div>
-                      <Badge className={getImpactColor(insight.impact)} variant="outline">
+                      <Badge className={`text-xs font-semibold border ${getImpactStyle(insight.impact)}`} variant="outline">
                         {insight.impact} impact
                       </Badge>
                     </div>
-                    
-                    <p className="text-slate-700 mb-4 text-sm leading-relaxed">
+
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-3">
                       {insight.description}
                     </p>
-                    
+
                     <div className="flex items-center justify-between">
                       {insight.stockSymbol && (
-                        <div className="flex items-center space-x-2">
-                          <span className="text-xs text-slate-500">Related:</span>
-                          <Badge variant="secondary" className="text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">Related:</span>
+                          <Badge variant="secondary" className="text-xs bg-muted text-foreground border-border">
                             {insight.stockSymbol}
                           </Badge>
                         </div>
                       )}
-                      <Button variant="link" className="text-primary hover:text-blue-700 text-sm p-0 h-auto">
+                      <Button variant="link" className="text-primary hover:text-primary/70 text-sm p-0 h-auto font-medium ml-auto">
                         Learn More →
                       </Button>
                     </div>

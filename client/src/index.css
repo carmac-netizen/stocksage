@@ -3,68 +3,46 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════
-   CE TENDIES — Calm & Trust Color Theme
-   Muted pastels — steady, professional, safe
+   CE TENDIES — Dark Pastel Design System
+   Deep navy base · soft pastel accents
    ═══════════════════════════════════════════ */
 
 :root {
-  /* Backgrounds — warm off-white, barely-tinted blue */
-  --background:          hsl(220, 22%, 97%);
-  --foreground:          hsl(220, 24%, 20%);
+  /* ── Page & surface ── */
+  --background:          hsl(220, 28%, 10%);
+  --foreground:          hsl(216, 24%, 88%);
 
-  /* Cards — pure white with soft borders */
-  --card:                hsl(0, 0%, 100%);
-  --card-foreground:     hsl(220, 24%, 20%);
-  --popover:             hsl(0, 0%, 100%);
-  --popover-foreground:  hsl(220, 24%, 20%);
+  /* ── Cards / panels ── */
+  --card:                hsl(220, 24%, 14%);
+  --card-foreground:     hsl(216, 24%, 88%);
+  --popover:             hsl(220, 24%, 16%);
+  --popover-foreground:  hsl(216, 24%, 88%);
 
-  /* Muted surfaces */
-  --muted:               hsl(220, 18%, 94%);
-  --muted-foreground:    hsl(220, 14%, 50%);
+  /* ── Muted surfaces ── */
+  --muted:               hsl(220, 20%, 20%);
+  --muted-foreground:    hsl(216, 16%, 54%);
 
-  /* Primary — muted trust navy (calm, not electric) */
-  --primary:             hsl(218, 38%, 40%);
-  --primary-foreground:  hsl(220, 22%, 97%);
+  /* ── Primary — pastel sky blue ── */
+  --primary:             hsl(210, 60%, 62%);
+  --primary-foreground:  hsl(220, 28%, 10%);
 
-  /* Secondary & Accent — subtle lavender-gray */
-  --secondary:           hsl(220, 18%, 93%);
-  --secondary-foreground: hsl(220, 24%, 20%);
-  --accent:              hsl(220, 18%, 93%);
-  --accent-foreground:   hsl(220, 24%, 20%);
+  /* ── Secondary / Accent ── */
+  --secondary:           hsl(220, 20%, 20%);
+  --secondary-foreground: hsl(216, 24%, 88%);
+  --accent:              hsl(220, 20%, 22%);
+  --accent-foreground:   hsl(216, 24%, 88%);
 
-  /* Borders & Inputs */
-  --border:              hsl(220, 18%, 87%);
-  --input:               hsl(220, 18%, 87%);
-  --ring:                hsl(218, 38%, 40%);
+  /* ── Borders / Inputs ── */
+  --border:              hsl(220, 20%, 22%);
+  --input:               hsl(220, 20%, 22%);
+  --ring:                hsl(210, 60%, 62%);
 
   --radius: 0.75rem;
 
-  /* Semantic — muted so they don't shout */
-  --success: hsl(152, 36%, 40%);
-  --danger:  hsl(355, 44%, 50%);
-  --warning: hsl(36,  52%, 50%);
-}
-
-.dark {
-  --background:          hsl(222, 28%, 10%);
-  --foreground:          hsl(220, 18%, 92%);
-  --card:                hsl(222, 24%, 14%);
-  --card-foreground:     hsl(220, 18%, 92%);
-  --popover:             hsl(222, 24%, 14%);
-  --popover-foreground:  hsl(220, 18%, 92%);
-  --muted:               hsl(220, 22%, 20%);
-  --muted-foreground:    hsl(220, 14%, 60%);
-  --primary:             hsl(218, 50%, 55%);
-  --primary-foreground:  hsl(222, 28%, 10%);
-  --secondary:           hsl(220, 22%, 20%);
-  --secondary-foreground: hsl(220, 18%, 92%);
-  --accent:              hsl(220, 22%, 20%);
-  --accent-foreground:   hsl(220, 18%, 92%);
-  --border:              hsl(220, 22%, 22%);
-  --input:               hsl(220, 22%, 22%);
-  --ring:                hsl(218, 50%, 55%);
-  --destructive:         hsl(0, 50%, 38%);
-  --destructive-foreground: hsl(220, 18%, 92%);
+  /* ── Semantic colors — muted pastels ── */
+  --success: hsl(152, 42%, 50%);
+  --danger:  hsl(352, 48%, 56%);
+  --warning: hsl(38,  58%, 58%);
 }
 
 @layer base {
@@ -73,31 +51,27 @@
   }
 
   body {
-    background-color: hsl(220, 22%, 97%);
-    color: hsl(220, 24%, 20%);
+    background-color: hsl(220, 28%, 10%);
+    color: hsl(216, 24%, 88%);
     @apply font-sans antialiased;
   }
 }
 
 /* ═══════════════════════════════════════════
    COLLECTIBLE CARD SYSTEM — CE Tendies
-   Rarity: Common → Uncommon → Rare → Mythic → Legendary
    ═══════════════════════════════════════════ */
 
-/* Foil shimmer sweep (Rare, Mythic) */
 @keyframes foil-sweep {
   0%   { transform: translateX(-130%) skewX(-14deg); }
   100% { transform: translateX(230%)  skewX(-14deg); }
 }
 
-/* Legendary rainbow header gradient shift */
 @keyframes rainbow-header {
   0%   { background-position: 0%   50%; }
   50%  { background-position: 100% 50%; }
   100% { background-position: 0%   50%; }
 }
 
-/* Legendary holographic hue shift on art block */
 @keyframes holo-art {
   0%   { filter: hue-rotate(0deg)   saturate(1.3) brightness(1.06); }
   33%  { filter: hue-rotate(120deg) saturate(1.5) brightness(1.14); }
@@ -105,34 +79,31 @@
   100% { filter: hue-rotate(360deg) saturate(1.3) brightness(1.06); }
 }
 
-/* Legendary border cycling rainbow */
 @keyframes legend-border {
-  0%   { box-shadow: 0 0 0 2.5px #f43f5e, 0 6px 36px rgba(244,63,94,0.55); }
-  17%  { box-shadow: 0 0 0 2.5px #f97316, 0 6px 36px rgba(249,115,22,0.55); }
-  33%  { box-shadow: 0 0 0 2.5px #eab308, 0 6px 36px rgba(234,179,8,0.55); }
-  50%  { box-shadow: 0 0 0 2.5px #22c55e, 0 6px 36px rgba(34,197,94,0.55); }
-  67%  { box-shadow: 0 0 0 2.5px #3b82f6, 0 6px 36px rgba(59,130,246,0.55); }
-  83%  { box-shadow: 0 0 0 2.5px #a855f7, 0 6px 36px rgba(168,85,247,0.55); }
-  100% { box-shadow: 0 0 0 2.5px #f43f5e, 0 6px 36px rgba(244,63,94,0.55); }
+  0%   { box-shadow: 0 0 0 2.5px #f43f5e, 0 6px 36px rgba(244,63,94,0.5); }
+  17%  { box-shadow: 0 0 0 2.5px #f97316, 0 6px 36px rgba(249,115,22,0.5); }
+  33%  { box-shadow: 0 0 0 2.5px #eab308, 0 6px 36px rgba(234,179,8,0.5); }
+  50%  { box-shadow: 0 0 0 2.5px #22c55e, 0 6px 36px rgba(34,197,94,0.5); }
+  67%  { box-shadow: 0 0 0 2.5px #3b82f6, 0 6px 36px rgba(59,130,246,0.5); }
+  83%  { box-shadow: 0 0 0 2.5px #a855f7, 0 6px 36px rgba(168,85,247,0.5); }
+  100% { box-shadow: 0 0 0 2.5px #f43f5e, 0 6px 36px rgba(244,63,94,0.5); }
 }
 
-/* Mythic purple pulse */
 @keyframes mythic-pulse {
   0%, 100% { box-shadow: 0 0 0 2px #7c3aed, 0 6px 28px rgba(109,40,217,0.4); }
   50%       { box-shadow: 0 0 0 2.5px #9333ea, 0 8px 40px rgba(147,51,234,0.65); }
 }
 
-/* Rare gold shimmer border */
 @keyframes rare-glow {
-  0%, 100% { box-shadow: 0 0 0 2px #b45309, 0 4px 24px rgba(180,83,9,0.35); }
-  50%       { box-shadow: 0 0 0 2px #d97706, 0 6px 32px rgba(217,119,6,0.55); }
+  0%, 100% { box-shadow: 0 0 0 2px #b45309, 0 4px 24px rgba(180,83,9,0.4); }
+  50%       { box-shadow: 0 0 0 2px #d97706, 0 6px 32px rgba(217,119,6,0.6); }
 }
 
 /* ── Card Shell ── */
 .stock-card {
   border-radius: 16px;
   border: 2px solid transparent;
-  background: #ffffff;
+  background: hsl(220, 24%, 14%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -147,22 +118,11 @@
   transform: translateY(-6px) scale(1.025);
 }
 
-/* ── Per-rarity card states ── */
-.card-rare {
-  animation: rare-glow 2.8s ease-in-out infinite;
-}
+.card-rare   { animation: rare-glow    2.8s ease-in-out infinite; }
+.card-mythic { animation: mythic-pulse 2.5s ease-in-out infinite; }
 
-.card-mythic {
-  animation: mythic-pulse 2.5s ease-in-out infinite;
-}
-
-.card-holo {
-  animation: legend-border 2.4s linear infinite;
-}
-
-.card-holo:hover {
-  animation: legend-border 1.2s linear infinite;
-}
+.card-holo { animation: legend-border 2.4s linear infinite; }
+.card-holo:hover { animation: legend-border 1.2s linear infinite; }
 
 /* ── Rarity header band ── */
 .rarity-header {
@@ -173,7 +133,6 @@
   flex-shrink: 0;
 }
 
-/* Legendary rainbow header — overrides inline style */
 .rarity-header-legendary {
   background: linear-gradient(
     135deg,
@@ -220,13 +179,13 @@
   color: #fff;
   letter-spacing: -0.02em;
   line-height: 1;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
 .card-name {
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.82);
   line-height: 1.2;
   max-width: 160px;
   text-align: center;
@@ -239,19 +198,18 @@
   letter-spacing: 0.02em;
 }
 
-/* Legendary — holographic art animation */
 .card-holo .card-art {
   animation: holo-art 3s linear infinite;
 }
 
-/* ── Foil overlay (Rare, Mythic, Legendary) ── */
+/* ── Foil overlay ── */
 .card-foil-overlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     105deg,
     transparent 25%,
-    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.4) 50%,
     transparent 75%
   );
   transform: translateX(-130%) skewX(-14deg);
@@ -263,7 +221,6 @@
   animation: foil-sweep 0.65s ease-in-out forwards;
 }
 
-/* Legendary: foil continuously pans */
 .card-holo .card-foil-overlay {
   animation: foil-sweep 2.2s linear infinite;
 }
@@ -271,8 +228,8 @@
 /* ── Stats row ── */
 .card-stats {
   display: flex;
-  border-top: 1px solid hsl(220, 18%, 92%);
-  border-bottom: 1px solid hsl(220, 18%, 92%);
+  border-top: 1px solid hsl(220, 20%, 22%);
+  border-bottom: 1px solid hsl(220, 20%, 22%);
 }
 
 .card-stat {
@@ -282,7 +239,7 @@
   align-items: center;
   gap: 1px;
   padding: 8px 4px;
-  border-right: 1px solid hsl(220, 18%, 92%);
+  border-right: 1px solid hsl(220, 20%, 22%);
 }
 
 .card-stat:last-child {
@@ -294,7 +251,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: hsl(220, 14%, 58%);
+  color: hsl(216, 16%, 50%);
 }
 
 .card-stat-value {
@@ -303,7 +260,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  color: hsl(220, 24%, 20%);
+  color: hsl(216, 24%, 88%);
 }
 
 /* ── Investor strip ── */
@@ -312,7 +269,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  border-bottom: 1px solid hsl(220, 18%, 92%);
+  border-bottom: 1px solid hsl(220, 20%, 22%);
   gap: 6px;
 }
 
@@ -322,7 +279,7 @@
   align-items: center;
   gap: 6px;
   padding: 10px 12px;
-  background-color: hsl(220, 22%, 98%);
+  background-color: hsl(220, 22%, 12%);
 }
 
 .card-action-btn {
@@ -341,10 +298,10 @@
 
 .card-action-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.05);
+  filter: brightness(1.1);
 }
 
-/* ── Mini collection cards in profile ── */
+/* ── Mini collection cards ── */
 .collection-card-mini {
   border-radius: 10px;
   border: 2px solid;
@@ -364,43 +321,20 @@
   transform: translateY(-3px) scale(1.04);
 }
 
-/* Legendary mini cards — rainbow border too */
 .collection-card-mini-legendary {
   border-color: transparent !important;
-  background-clip: padding-box;
   animation: legend-border 2.4s linear infinite;
 }
 
 @layer utilities {
-  .text-success {
-    color: hsl(152, 36%, 40%);
-  }
+  .text-success { color: hsl(152, 42%, 50%); }
+  .text-danger  { color: hsl(352, 48%, 56%); }
+  .text-warning { color: hsl(38,  58%, 58%); }
 
-  .text-danger {
-    color: hsl(355, 44%, 50%);
-  }
+  .bg-success { background-color: hsl(152, 42%, 50%); }
+  .bg-danger  { background-color: hsl(352, 48%, 56%); }
+  .bg-warning { background-color: hsl(38,  58%, 58%); }
 
-  .text-warning {
-    color: hsl(36, 52%, 50%);
-  }
-
-  .bg-success {
-    background-color: hsl(152, 36%, 40%);
-  }
-
-  .bg-danger {
-    background-color: hsl(355, 44%, 50%);
-  }
-
-  .bg-warning {
-    background-color: hsl(36, 52%, 50%);
-  }
-
-  .bg-success\/10 {
-    background-color: hsl(152, 36%, 40%, 0.1);
-  }
-
-  .bg-warning\/10 {
-    background-color: hsl(36, 52%, 50%, 0.1);
-  }
+  .bg-success\/10 { background-color: hsl(152, 42%, 50%, 0.12); }
+  .bg-warning\/10 { background-color: hsl(38,  58%, 58%, 0.12); }
 }

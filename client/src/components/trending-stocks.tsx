@@ -35,17 +35,24 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
     return true;
   });
 
+  const sectionHeader = (
+    <div className="flex items-center justify-between mb-6">
+      <h2 className="text-2xl font-bold text-foreground">Trending Stocks</h2>
+      <Button variant="link" className="text-primary hover:text-primary/80 font-medium p-0">
+        View Market
+      </Button>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Trending Stocks</h2>
-        </div>
-        <Card>
+        {sectionHeader}
+        <Card className="bg-card border-border">
           <CardContent className="p-6">
             <div className="animate-pulse space-y-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-12 bg-slate-200 rounded"></div>
+                <div key={i} className="h-12 bg-muted rounded" />
               ))}
             </div>
           </CardContent>
@@ -57,12 +64,10 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
   if (!stocks || stocks.length === 0) {
     return (
       <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Trending Stocks</h2>
-        </div>
-        <Card>
+        {sectionHeader}
+        <Card className="bg-card border-border">
           <CardContent className="p-8 text-center">
-            <p className="text-slate-500">No trending stocks data available</p>
+            <p className="text-muted-foreground">No trending stocks data available</p>
           </CardContent>
         </Card>
       </section>
@@ -71,50 +76,47 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
 
   return (
     <section className="mb-12">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-slate-900">Trending Stocks</h2>
-        <Button variant="link" className="text-primary hover:text-blue-700 font-medium">
-          View Market
-        </Button>
-      </div>
+      {sectionHeader}
 
-      <Card>
+      <Card className="bg-card border-border">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-slate-50">
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Stock</TableHead>
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Price</TableHead>
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Change</TableHead>
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Investors</TableHead>
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Consensus</TableHead>
-                  <TableHead className="text-left py-3 px-6 font-medium text-slate-600">Action</TableHead>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Stock</TableHead>
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Price</TableHead>
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Change</TableHead>
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Investors</TableHead>
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Consensus</TableHead>
+                  <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wide py-3 px-6">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {stocks.map((stock) => {
                   const watchlisted = isWatchlisted(stock.symbol);
                   return (
-                    <TableRow key={stock.id} className="hover:bg-slate-50">
+                    <TableRow key={stock.id} className="border-border hover:bg-muted/40 transition-colors">
                       <TableCell className="py-4 px-6">
                         <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                            <span className="font-medium text-slate-600">{stock.symbol}</span>
+                          <div className="w-10 h-10 bg-muted border border-border rounded-lg flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold text-foreground">{stock.symbol}</span>
                           </div>
                           <div>
-                            <div className="font-medium text-slate-900">{stock.name}</div>
-                            <div className="text-sm text-slate-500">{stock.sector}</div>
+                            <div className="font-medium text-foreground">{stock.name}</div>
+                            <div className="text-xs text-muted-foreground">{stock.sector}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="py-4 px-6">
-                        <div className="font-medium text-slate-900">${stock.price}</div>
+                        <div className="font-semibold text-foreground">${stock.price}</div>
                       </TableCell>
                       <TableCell className="py-4 px-6">
-                        <div className={`flex items-center ${stock.isPositive ? "text-success" : "text-danger"}`}>
-                          {stock.isPositive ? <TrendingUp className="h-4 w-4 mr-1" /> : <TrendingDown className="h-4 w-4 mr-1" />}
-                          <span className="font-medium">{stock.change}</span>
+                        <div className={`flex items-center gap-1 font-medium text-sm ${stock.isPositive ? "text-success" : "text-danger"}`}>
+                          {stock.isPositive
+                            ? <TrendingUp className="h-4 w-4" />
+                            : <TrendingDown className="h-4 w-4" />}
+                          {stock.change}
                         </div>
                       </TableCell>
                       <TableCell className="py-4 px-6">
@@ -123,25 +125,23 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
                             {stock.topInvestors.slice(0, 2).map((investor) => (
                               <div
                                 key={investor.id}
-                                className="w-6 h-6 rounded-full border border-white bg-slate-300 flex items-center justify-center text-xs font-medium text-slate-600"
+                                className="w-6 h-6 rounded-full border border-border bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary"
                                 title={investor.name}
                               >
                                 {investor.name.split(" ").map((n) => n[0]).join("")}
                               </div>
                             ))}
                           </div>
-                          <span className="text-sm text-slate-600">+{Math.max(0, stock.investorCount - 2)}</span>
+                          <span className="text-xs text-muted-foreground">+{Math.max(0, stock.investorCount - 2)}</span>
                         </div>
                       </TableCell>
                       <TableCell className="py-4 px-6">
                         <Badge
                           variant="secondary"
-                          className={`${
-                            stock.consensus === "Strong Buy"
-                              ? "bg-success/10 text-success"
-                              : stock.consensus === "Buy"
-                              ? "bg-success/10 text-success"
-                              : "bg-warning/10 text-warning"
+                          className={`text-xs font-semibold border-0 ${
+                            stock.consensus === "Strong Buy" || stock.consensus === "Buy"
+                              ? "bg-success/15 text-success"
+                              : "bg-warning/15 text-warning"
                           }`}
                         >
                           {stock.consensus}
@@ -153,13 +153,15 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
                             onClick={() => toggleWatchlist({ symbol: stock.symbol, name: stock.name, sector: stock.sector })}
                             title={watchlisted ? "Remove from watchlist" : "Add to watchlist (+25 XP)"}
                             className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
-                              watchlisted ? "bg-amber-100 text-amber-500" : "bg-slate-100 text-slate-400 hover:bg-amber-50 hover:text-amber-400"
+                              watchlisted
+                                ? "bg-warning/20 text-warning"
+                                : "bg-muted text-muted-foreground hover:bg-warning/10 hover:text-warning"
                             }`}
                           >
-                            <Star className={`h-3.5 w-3.5 ${watchlisted ? "fill-amber-400" : ""}`} />
+                            <Star className={`h-3.5 w-3.5 ${watchlisted ? "fill-warning" : ""}`} />
                           </button>
                           <Link href={`/stock/${stock.symbol}`}>
-                            <Button variant="link" className="text-primary hover:text-blue-700 p-0 h-auto">
+                            <Button variant="link" className="text-primary hover:text-primary/70 p-0 h-auto text-sm font-medium">
                               View
                             </Button>
                           </Link>

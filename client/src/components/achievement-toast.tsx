@@ -14,7 +14,7 @@ export default function AchievementToast() {
       description: (
         <div>
           <div className="font-semibold">{latestUnlock.title}</div>
-          <div className="text-sm text-slate-500">{latestUnlock.description}</div>
+          <div className="text-sm text-muted-foreground">{latestUnlock.description}</div>
           {latestUnlock.xp > 0 && (
             <div className="text-xs text-emerald-600 font-semibold mt-1">+{latestUnlock.xp} XP earned</div>
           )}

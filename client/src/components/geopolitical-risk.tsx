@@ -222,11 +222,11 @@ const SECTOR_EXPOSURES: SectorExposure[] = [
 ];
 
 const RISK_COLORS: Record<RiskLevel, string> = {
-  critical: "bg-red-100 text-red-800 border-red-200",
-  high: "bg-orange-100 text-orange-800 border-orange-200",
-  medium: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  low: "bg-green-100 text-green-800 border-green-200",
-  opportunity: "bg-blue-100 text-blue-800 border-blue-200",
+  critical: "bg-red-950/60 text-red-400 border-red-800/50",
+  high: "bg-orange-950/60 text-orange-400 border-orange-800/50",
+  medium: "bg-yellow-950/60 text-yellow-400 border-yellow-800/50",
+  low: "bg-green-950/60 text-green-400 border-green-800/50",
+  opportunity: "bg-blue-950/60 text-blue-400 border-blue-800/50",
 };
 
 const RISK_DOT: Record<RiskLevel, string> = {
@@ -247,12 +247,12 @@ const CATEGORY_LABELS: Record<GeopoliticalFactor["category"], string> = {
 };
 
 const CATEGORY_COLORS: Record<GeopoliticalFactor["category"], string> = {
-  trade: "bg-purple-100 text-purple-700",
-  conflict: "bg-red-100 text-red-700",
-  policy: "bg-blue-100 text-blue-700",
-  resource: "bg-amber-100 text-amber-700",
-  logistics: "bg-teal-100 text-teal-700",
-  sanctions: "bg-slate-100 text-slate-700",
+  trade: "bg-purple-950/50 text-purple-400",
+  conflict: "bg-red-950/50 text-red-400",
+  policy: "bg-blue-950/50 text-blue-400",
+  resource: "bg-amber-950/50 text-amber-400",
+  logistics: "bg-teal-950/50 text-teal-400",
+  sanctions: "bg-muted text-muted-foreground",
 };
 
 function RiskBadge({ level }: { level: RiskLevel }) {
@@ -273,18 +273,18 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
     setExpanded(!expanded);
   };
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="bg-card border-border hover:border-primary/30 transition-colors">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <RiskBadge level={factor.riskLevel} />
-              <Badge variant="secondary" className={`text-xs ${CATEGORY_COLORS[factor.category]}`}>
+              <Badge variant="secondary" className={`text-xs border-0 ${CATEGORY_COLORS[factor.category]}`}>
                 {CATEGORY_LABELS[factor.category]}
               </Badge>
             </div>
-            <h4 className="font-semibold text-slate-900 text-sm leading-tight">{factor.title}</h4>
-            <p className="text-xs text-slate-500 mt-0.5">{factor.region} · Updated {factor.lastUpdated}</p>
+            <h4 className="font-semibold text-foreground text-sm leading-tight">{factor.title}</h4>
+            <p className="text-xs text-muted-foreground mt-0.5">{factor.region} · Updated {factor.lastUpdated}</p>
           </div>
           <div className="flex items-center shrink-0">
             {factor.marketImpact === "positive" ? (
@@ -293,16 +293,16 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
               <TrendingDown className="h-4 w-4 text-danger" />
             ) : (
               <div className="h-4 w-4 flex items-center justify-center">
-                <div className="w-3 h-0.5 bg-slate-400" />
+                <div className="w-3 h-0.5 bg-muted-foreground/40" />
               </div>
             )}
           </div>
         </div>
 
-        <p className="text-sm text-slate-600 leading-relaxed mb-3">{factor.summary}</p>
+        <p className="text-sm text-muted-foreground leading-relaxed mb-3">{factor.summary}</p>
 
         {expanded && (
-          <p className="text-sm text-slate-700 leading-relaxed mb-3 border-t border-slate-100 pt-3">
+          <p className="text-sm text-foreground/80 leading-relaxed mb-3 border-t border-border pt-3">
             {factor.detail}
           </p>
         )}
@@ -310,12 +310,12 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
         <div className="flex items-center justify-between">
           <div className="flex flex-wrap gap-1">
             {factor.affectedStocks.slice(0, 4).map((s) => (
-              <Badge key={s} variant="secondary" className="text-xs font-mono">
+              <Badge key={s} variant="secondary" className="text-xs font-mono bg-muted text-foreground border-border">
                 {s}
               </Badge>
             ))}
             {factor.affectedStocks.length > 4 && (
-              <Badge variant="secondary" className="text-xs text-slate-500">
+              <Badge variant="secondary" className="text-xs text-muted-foreground bg-muted border-border">
                 +{factor.affectedStocks.length - 4}
               </Badge>
             )}
@@ -323,13 +323,13 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2 shrink-0"
+            className="text-xs text-muted-foreground hover:text-foreground h-7 px-2 shrink-0"
             onClick={handleExpand}
           >
             {expanded ? (
               <>Less <ChevronUp className="h-3 w-3 ml-1" /></>
             ) : (
-              <>Deep dive <span className="text-emerald-600 ml-1 font-semibold">+15 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
+              <>Deep dive <span className="text-success ml-1 font-semibold">+15 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
             )}
           </Button>
         </div>
@@ -341,20 +341,20 @@ function FactorCard({ factor }: { factor: GeopoliticalFactor }) {
 function SectorCard({ exposure }: { exposure: SectorExposure }) {
   const Icon = exposure.icon;
   return (
-    <div className="border border-slate-200 rounded-lg p-4 bg-white hover:border-slate-300 transition-colors">
+    <div className="border border-border rounded-lg p-4 bg-muted/30 hover:border-primary/30 transition-colors">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
-            <Icon className="h-4 w-4 text-slate-600" />
+          <div className="w-8 h-8 bg-muted rounded-lg flex items-center justify-center">
+            <Icon className="h-4 w-4 text-muted-foreground" />
           </div>
-          <span className="font-semibold text-slate-900 text-sm">{exposure.sector}</span>
+          <span className="font-semibold text-foreground text-sm">{exposure.sector}</span>
         </div>
         <RiskBadge level={exposure.overallRisk} />
       </div>
-      <p className="text-xs text-slate-600 mb-2 leading-relaxed">{exposure.outlook}</p>
+      <p className="text-xs text-muted-foreground mb-2 leading-relaxed">{exposure.outlook}</p>
       <div className="flex flex-wrap gap-1">
         {exposure.factors.map((f) => (
-          <span key={f} className="text-xs bg-slate-100 text-slate-600 rounded px-1.5 py-0.5">
+          <span key={f} className="text-xs bg-muted text-muted-foreground rounded px-1.5 py-0.5">
             {f}
           </span>
         ))}
@@ -508,36 +508,36 @@ function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
     setExpanded(!expanded);
   };
   return (
-    <Card className="border-2 border-emerald-200 bg-gradient-to-br from-white to-emerald-50 hover:shadow-lg transition-all">
+    <Card className="bg-emerald-950/40 border border-emerald-800/40 hover:border-emerald-600/50 hover:shadow-lg transition-all">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center border border-emerald-200">
-              <span className="font-bold text-emerald-700 text-sm">{pick.symbol}</span>
+            <div className="w-12 h-12 bg-emerald-950/60 rounded-xl flex items-center justify-center border border-emerald-800/50">
+              <span className="font-bold text-emerald-400 text-sm">{pick.symbol}</span>
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 text-sm leading-tight">{pick.name}</h4>
-              <p className="text-xs text-slate-500">{pick.sector}</p>
+              <h4 className="font-bold text-foreground text-sm leading-tight">{pick.name}</h4>
+              <p className="text-xs text-muted-foreground">{pick.sector}</p>
             </div>
           </div>
           <div className="text-right shrink-0">
-            <div className="font-bold text-slate-900 text-sm">{pick.price}</div>
-            <Badge className="bg-success/10 text-success text-xs mt-0.5">
+            <div className="font-bold text-foreground text-sm">{pick.price}</div>
+            <Badge className="bg-success/15 text-success text-xs mt-0.5 border-0">
               {pick.upside}
             </Badge>
           </div>
         </div>
 
         <div className="flex items-center gap-2 mb-3">
-          <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
-            <Target className="h-3 w-3 text-amber-600" />
-            <span className="text-xs font-medium text-amber-700">{pick.driver}</span>
+          <div className="flex items-center gap-1.5 bg-amber-950/50 border border-amber-800/40 rounded-full px-2.5 py-1">
+            <Target className="h-3 w-3 text-amber-400" />
+            <span className="text-xs font-medium text-amber-400">{pick.driver}</span>
           </div>
           <Badge
             variant="outline"
             className={pick.confidence === "High"
-              ? "text-xs bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "text-xs bg-blue-50 text-blue-700 border-blue-200"
+              ? "text-xs bg-emerald-950/50 text-emerald-400 border-emerald-800/50"
+              : "text-xs bg-blue-950/50 text-blue-400 border-blue-800/50"
             }
           >
             <Star className="h-2.5 w-2.5 mr-1" />
@@ -545,19 +545,19 @@ function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
           </Badge>
         </div>
 
-        <p className="text-sm text-slate-600 leading-relaxed mb-3">
+        <p className="text-sm text-muted-foreground leading-relaxed mb-3">
           {expanded ? pick.thesis : pick.thesis.slice(0, 140) + (pick.thesis.length > 140 ? "…" : "")}
         </p>
 
         {expanded && (
-          <div className="mb-3 border-t border-emerald-100 pt-3">
-            <p className="text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
+          <div className="mb-3 border-t border-emerald-800/30 pt-3">
+            <p className="text-xs font-semibold text-foreground/80 mb-2 flex items-center gap-1.5">
               <DollarSign className="h-3 w-3 text-success" />
               Key Catalysts
             </p>
             <ul className="space-y-1">
               {pick.catalysts.map((cat) => (
-                <li key={cat} className="flex items-start gap-2 text-xs text-slate-600">
+                <li key={cat} className="flex items-start gap-2 text-xs text-muted-foreground">
                   <TrendingUp className="h-3 w-3 text-success mt-0.5 shrink-0" />
                   {cat}
                 </li>
@@ -566,17 +566,17 @@ function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-emerald-100">
+        <div className="flex items-center justify-between pt-2 border-t border-emerald-800/30">
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs text-slate-500 hover:text-slate-700 h-7 px-2"
+            className="text-xs text-muted-foreground hover:text-foreground h-7 px-2"
             onClick={handleExpand}
           >
             {expanded ? (
               <>Less <ChevronUp className="h-3 w-3 ml-1" /></>
             ) : (
-              <>Full thesis <span className="text-emerald-600 ml-1 font-semibold">+20 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
+              <>Full thesis <span className="text-success ml-1 font-semibold">+20 XP</span> <ChevronDown className="h-3 w-3 ml-1" /></>
             )}
           </Button>
           <TradingPlatformsDropdown symbol={pick.symbol} size="sm" />
@@ -607,51 +607,51 @@ export default function GeopoliticalRisk() {
     <section className="mb-12">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Globe className="h-6 w-6 text-slate-700" />
-          <h2 className="text-2xl font-bold text-slate-900">Geopolitical Risk Intelligence</h2>
+          <Globe className="h-6 w-6 text-primary" />
+          <h2 className="text-2xl font-bold text-foreground">Geopolitical Risk Intelligence</h2>
         </div>
-        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-medium">
+        <Badge variant="outline" className="bg-danger/15 text-danger border-danger/30 text-xs font-medium">
           Live Analysis · Mar 2026
         </Badge>
       </div>
 
       {/* Summary bar */}
       <div className="grid grid-cols-3 gap-4 mb-8">
-        <Card className="bg-gradient-to-br from-red-50 to-rose-100 border-red-200">
+        <Card className="bg-red-950/50 border border-red-800/40">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5 text-white" />
+              <div className="w-10 h-10 bg-red-900/60 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-red-400" />
               </div>
               <div>
-                <p className="text-xs text-slate-600">Critical Risks</p>
-                <p className="text-2xl font-bold text-slate-900">{criticalCount}</p>
+                <p className="text-xs text-muted-foreground">Critical Risks</p>
+                <p className="text-2xl font-bold text-foreground">{criticalCount}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-orange-50 to-amber-100 border-orange-200">
+        <Card className="bg-orange-950/50 border border-orange-800/40">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
-                <Zap className="h-5 w-5 text-white" />
+              <div className="w-10 h-10 bg-orange-900/60 rounded-lg flex items-center justify-center">
+                <Zap className="h-5 w-5 text-orange-400" />
               </div>
               <div>
-                <p className="text-xs text-slate-600">High Risks</p>
-                <p className="text-2xl font-bold text-slate-900">{highCount}</p>
+                <p className="text-xs text-muted-foreground">High Risks</p>
+                <p className="text-2xl font-bold text-foreground">{highCount}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 border-blue-200">
+        <Card className="bg-blue-950/50 border border-blue-800/40">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-white" />
+              <div className="w-10 h-10 bg-blue-900/60 rounded-lg flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 text-blue-400" />
               </div>
               <div>
-                <p className="text-xs text-slate-600">Opportunities</p>
-                <p className="text-2xl font-bold text-slate-900">{opportunityCount}</p>
+                <p className="text-xs text-muted-foreground">Opportunities</p>
+                <p className="text-2xl font-bold text-foreground">{opportunityCount}</p>
               </div>
             </div>
           </CardContent>
@@ -662,16 +662,16 @@ export default function GeopoliticalRisk() {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center">
-              <Star className="h-4 w-4 text-white" />
+            <div className="w-7 h-7 bg-success/20 border border-success/30 rounded-lg flex items-center justify-center">
+              <Star className="h-4 w-4 text-success" />
             </div>
-            <h3 className="text-xl font-bold text-slate-900">Geopolitical Opportunity Picks</h3>
+            <h3 className="text-xl font-bold text-foreground">Geopolitical Opportunity Picks</h3>
           </div>
-          <span className="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1">
+          <span className="text-xs text-muted-foreground bg-muted rounded-full px-3 py-1">
             {OPPORTUNITY_PICKS.length} stocks positioned to profit
           </span>
         </div>
-        <p className="text-sm text-slate-500 mb-5">
+        <p className="text-sm text-muted-foreground mb-5">
           Stocks with strong structural tailwinds driven directly by the geopolitical factors above — backed by institutional conviction and clear catalysts.
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -682,10 +682,10 @@ export default function GeopoliticalRisk() {
       </div>
 
       {/* Sector exposure */}
-      <Card className="mb-8">
+      <Card className="mb-8 bg-card border-border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Landmark className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg text-foreground">
+            <Landmark className="h-5 w-5 text-primary" />
             Sector Geopolitical Exposure
           </CardTitle>
         </CardHeader>
@@ -731,8 +731,8 @@ export function GeopoliticalStockTag({ sector }: { sector: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <Globe className="h-3.5 w-3.5 text-slate-400" />
-      <span className="text-xs text-slate-500">Geo-risk:</span>
+      <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+      <span className="text-xs text-muted-foreground">Geo-risk:</span>
       <RiskBadge level={exposure.overallRisk} />
     </div>
   );

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import type { InvestorWithActivities } from "@shared/schema";
 
 interface Props {
@@ -25,23 +25,27 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
     return true;
   });
 
+  const sectionHeader = (
+    <div className="flex items-center justify-between mb-6">
+      <h2 className="text-2xl font-bold text-foreground">Featured Investors</h2>
+      <Button variant="link" className="text-primary hover:text-primary/80 font-medium p-0">
+        View All Investors
+      </Button>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Featured Investors</h2>
-          <Button variant="link" className="text-primary hover:text-blue-700 font-medium">
-            View All Investors
-          </Button>
-        </div>
+        {sectionHeader}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i} className="animate-pulse bg-card border-border">
               <CardContent className="p-6">
-                <div className="h-24 bg-slate-200 rounded mb-4"></div>
+                <div className="h-24 bg-muted rounded mb-4" />
                 <div className="space-y-2">
-                  <div className="h-4 bg-slate-200 rounded"></div>
-                  <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                  <div className="h-4 bg-muted rounded" />
+                  <div className="h-4 bg-muted rounded w-3/4" />
                 </div>
               </CardContent>
             </Card>
@@ -51,15 +55,13 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
     );
   }
 
-  if (!investors || (investors.length === 0 && !isLoading)) {
+  if (!investors || investors.length === 0) {
     return (
       <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Featured Investors</h2>
-        </div>
-        <Card>
+        {sectionHeader}
+        <Card className="bg-card border-border">
           <CardContent className="p-8 text-center">
-            <p className="text-slate-500">No investor data available</p>
+            <p className="text-muted-foreground">No investor data available</p>
           </CardContent>
         </Card>
       </section>
@@ -68,54 +70,52 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
 
   return (
     <section className="mb-12">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-slate-900">Featured Investors</h2>
-        <Button variant="link" className="text-primary hover:text-blue-700 font-medium">
-          View All Investors
-        </Button>
-      </div>
-      
+      {sectionHeader}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {investors.map((investor) => (
-          <Card key={investor.id} className="hover:shadow-md transition-shadow">
+          <Card
+            key={investor.id}
+            className="bg-card border-border hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10 transition-all duration-200"
+          >
             <CardContent className="p-6">
               <div className="flex items-center space-x-4 mb-4">
-                <div className="w-16 h-16 bg-slate-300 rounded-full flex items-center justify-center">
-                  <span className="text-lg font-bold text-slate-600">
-                    {investor.name.split(' ').map(n => n[0]).join('')}
+                <div className="w-14 h-14 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center shrink-0">
+                  <span className="text-sm font-bold text-primary">
+                    {investor.name.split(" ").map((n) => n[0]).join("")}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900">{investor.name}</h3>
-                  <p className="text-sm text-slate-600">{investor.company}</p>
-                  <p className="text-xs text-slate-500">AUM: {investor.aum}</p>
+                  <h3 className="font-bold text-foreground">{investor.name}</h3>
+                  <p className="text-sm text-muted-foreground">{investor.company}</p>
+                  <p className="text-xs text-muted-foreground/70">AUM: {investor.aum}</p>
                 </div>
               </div>
-              
-              <div className="space-y-3 mb-4">
+
+              <div className="space-y-2.5 mb-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">10Y Return:</span>
-                  <span className="font-medium text-success">{investor.tenYearReturn}</span>
+                  <span className="text-muted-foreground">10Y Return:</span>
+                  <span className="font-semibold text-success">{investor.tenYearReturn}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Holdings:</span>
-                  <span className="font-medium text-slate-900">{investor.holdingsCount} stocks</span>
+                  <span className="text-muted-foreground">Holdings:</span>
+                  <span className="font-medium text-foreground">{investor.holdingsCount} stocks</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Top Sector:</span>
-                  <span className="font-medium text-slate-900">{investor.topSector}</span>
+                  <span className="text-muted-foreground">Top Sector:</span>
+                  <span className="font-medium text-foreground">{investor.topSector}</span>
                 </div>
               </div>
-              
-              <div className="border-t border-slate-100 pt-4">
-                <div className="text-sm text-slate-600 mb-2">Recent Activity:</div>
-                <div className="text-sm space-y-1">
+
+              <div className="border-t border-border pt-4">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Activity</div>
+                <div className="text-sm space-y-1.5">
                   {investor.recentActivities.map((activity) => (
                     <div key={activity.id} className="flex items-center justify-between">
-                      <span className="text-slate-900">
+                      <span className="text-foreground/90">
                         {activity.action} {activity.stockSymbol}
                       </span>
-                      <span className={`text-xs ${
+                      <span className={`text-xs font-medium ${
                         activity.action === "Added" ? "text-success" : "text-danger"
                       }`}>
                         {activity.shares}
@@ -123,12 +123,14 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
                     </div>
                   ))}
                 </div>
-                <Button 
-                  className="w-full mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700"
-                  variant="secondary"
-                >
-                  View Portfolio
-                </Button>
+                <Link href={`/investor/${investor.id}`}>
+                  <Button
+                    className="w-full mt-4 bg-muted hover:bg-muted/80 text-foreground border border-border text-sm"
+                    variant="secondary"
+                  >
+                    View Portfolio
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>

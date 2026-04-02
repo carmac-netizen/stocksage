@@ -23,15 +23,15 @@ export default function InvestorDetail() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse">
-            <div className="h-8 bg-slate-200 rounded mb-4 w-48"></div>
-            <div className="h-64 bg-slate-200 rounded mb-8"></div>
+            <div className="h-8 bg-muted rounded mb-4 w-48"></div>
+            <div className="h-64 bg-muted rounded mb-8"></div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-48 bg-slate-200 rounded"></div>
+                <div key={i} className="h-48 bg-muted rounded"></div>
               ))}
             </div>
           </div>
@@ -43,13 +43,13 @@ export default function InvestorDetail() {
 
   if (error || !investor) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Card>
             <CardContent className="p-8 text-center">
-              <h1 className="text-2xl font-bold text-slate-900 mb-4">Investor Not Found</h1>
-              <p className="text-slate-600 mb-4">
+              <h1 className="text-2xl font-bold text-foreground mb-4">Investor Not Found</h1>
+              <p className="text-muted-foreground mb-4">
                 The investor could not be found.
               </p>
               <Link href="/">
@@ -64,7 +64,7 @@ export default function InvestorDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <Header />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
@@ -76,18 +76,18 @@ export default function InvestorDetail() {
           </Link>
           
           <div className="flex items-center space-x-6">
-            <div className="w-24 h-24 bg-slate-300 rounded-full flex items-center justify-center">
-              <span className="text-2xl font-bold text-slate-600">
+            <div className="w-24 h-24 bg-muted/80 rounded-full flex items-center justify-center">
+              <span className="text-2xl font-bold text-muted-foreground">
                 {investor.name.split(' ').map(n => n[0]).join('')}
               </span>
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">{investor.name}</h1>
-              <div className="flex items-center space-x-2 text-lg text-slate-600 mt-2">
+              <h1 className="text-3xl font-bold text-foreground">{investor.name}</h1>
+              <div className="flex items-center space-x-2 text-lg text-muted-foreground mt-2">
                 <Building className="h-5 w-5" />
                 <span>{investor.company}</span>
               </div>
-              <p className="text-slate-500 mt-1">AUM: {investor.aum}</p>
+              <p className="text-muted-foreground/80 mt-1">AUM: {investor.aum}</p>
             </div>
           </div>
         </div>
@@ -102,15 +102,15 @@ export default function InvestorDetail() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between">
-                <span className="text-slate-600">10Y Return:</span>
+                <span className="text-muted-foreground">10Y Return:</span>
                 <span className="font-medium text-success">{investor.tenYearReturn}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Holdings:</span>
+                <span className="text-muted-foreground">Holdings:</span>
                 <span className="font-medium">{investor.holdingsCount} stocks</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Top Sector:</span>
+                <span className="text-muted-foreground">Top Sector:</span>
                 <span className="font-medium">{investor.topSector}</span>
               </div>
             </CardContent>
@@ -122,11 +122,11 @@ export default function InvestorDetail() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between">
-                <span className="text-slate-600">Company:</span>
+                <span className="text-muted-foreground">Company:</span>
                 <span className="font-medium">{investor.company}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">AUM:</span>
+                <span className="text-muted-foreground">AUM:</span>
                 <span className="font-medium">{investor.aum}</span>
               </div>
             </CardContent>
@@ -137,7 +137,7 @@ export default function InvestorDetail() {
               <CardTitle>Investment Style</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-slate-600 text-sm">
+              <p className="text-muted-foreground text-sm">
                 Investment philosophy and strategy details would be displayed here based on the investor's historical performance and holdings.
               </p>
             </CardContent>
@@ -152,9 +152,9 @@ export default function InvestorDetail() {
             <CardContent>
               <div className="space-y-3">
                 {recentActivities.map((activity) => (
-                  <div key={activity.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-b-0">
+                  <div key={activity.id} className="flex items-center justify-between py-2 border-b border-border last:border-b-0">
                     <div className="flex items-center space-x-3">
-                      <span className="font-medium text-slate-900">
+                      <span className="font-medium text-foreground">
                         {activity.action} {activity.stockSymbol}
                       </span>
                     </div>
@@ -175,7 +175,7 @@ export default function InvestorDetail() {
             <CardTitle>Portfolio Holdings</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-slate-600">
+            <p className="text-muted-foreground">
               Detailed portfolio holdings and allocation data would be displayed here, 
               including individual stock positions, sector allocation, and historical changes.
             </p>

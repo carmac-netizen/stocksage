@@ -4,7 +4,7 @@ import { Link } from "wouter";
 
 export default function Footer() {
   return (
-    <footer className="bg-slate-900 text-white">
+    <footer className="bg-card border-t border-border text-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
@@ -17,7 +17,7 @@ export default function Footer() {
                 <span className="text-xl font-bold">CE Tendies</span>
               </div>
             </Link>
-            <p className="text-slate-400 mb-6 max-w-md text-sm leading-relaxed">
+            <p className="text-muted-foreground mb-6 max-w-md text-sm leading-relaxed">
               Follow the investment strategies of the world's most successful investors and the Big Three asset managers. Make informed decisions based on publicly available SEC data.
             </p>
             <div className="flex space-x-4">
@@ -26,7 +26,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Follow CE Tendies on X"
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiX className="h-4 w-4" />
               </a>
@@ -35,7 +35,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="CE Tendies on LinkedIn"
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiLinkedin className="h-4 w-4" />
               </a>
@@ -44,7 +44,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="CE Tendies on GitHub"
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiGithub className="h-4 w-4" />
               </a>
@@ -53,8 +53,8 @@ export default function Footer() {
 
           {/* Features */}
           <div>
-            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">Features</h4>
-            <ul className="space-y-2.5 text-slate-400 text-sm">
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-foreground/70">Features</h4>
+            <ul className="space-y-2.5 text-muted-foreground text-sm">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">Legendary Investor Tracking</Link>
               </li>
@@ -75,13 +75,13 @@ export default function Footer() {
 
           {/* Legal / Info */}
           <div>
-            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">Legal</h4>
-            <ul className="space-y-2.5 text-slate-400 text-sm">
-              <li className="text-slate-500 text-xs leading-relaxed">
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-foreground/70">Legal</h4>
+            <ul className="space-y-2.5 text-muted-foreground text-sm">
+              <li className="text-muted-foreground/70 text-xs leading-relaxed">
                 CE Tendies is an independent research platform. All data sourced from public SEC filings.
               </li>
               <li className="pt-2">
-                <span className="text-slate-500 text-xs">
+                <span className="text-muted-foreground/70 text-xs">
                   For questions, reach out via the social links to the left.
                 </span>
               </li>
@@ -90,47 +90,47 @@ export default function Footer() {
         </div>
 
         {/* Disclaimer Block */}
-        <div className="border-t border-slate-700 mt-10 pt-8 space-y-4">
+        <div className="border-t border-border mt-10 pt-8 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Data Source */}
-            <div className="flex items-start gap-3 bg-slate-800 rounded-lg p-4">
-              <Info className="h-5 w-5 text-blue-400 mt-0.5 shrink-0" />
+            <div className="flex items-start gap-3 bg-muted/50 rounded-lg p-4 border border-border">
+              <Info className="h-5 w-5 text-primary mt-0.5 shrink-0" />
               <div>
-                <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">Data Source</p>
-                <p className="text-slate-400 text-xs leading-relaxed">
+                <p className="text-foreground/80 text-xs font-semibold uppercase tracking-wide mb-1">Data Source</p>
+                <p className="text-muted-foreground text-xs leading-relaxed">
                   Holdings data is sourced from publicly available SEC 13F filings and is updated on a quarterly basis. Data reflects the most recent quarterly disclosures and may be up to 45 days behind current positions.
                 </p>
               </div>
             </div>
 
             {/* No Affiliation */}
-            <div className="flex items-start gap-3 bg-slate-800 rounded-lg p-4">
-              <ShieldCheck className="h-5 w-5 text-emerald-400 mt-0.5 shrink-0" />
+            <div className="flex items-start gap-3 bg-muted/50 rounded-lg p-4 border border-border">
+              <ShieldCheck className="h-5 w-5 text-success mt-0.5 shrink-0" />
               <div>
-                <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">No Affiliation</p>
-                <p className="text-slate-400 text-xs leading-relaxed">
+                <p className="text-foreground/80 text-xs font-semibold uppercase tracking-wide mb-1">No Affiliation</p>
+                <p className="text-muted-foreground text-xs leading-relaxed">
                   CE Tendies is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names are used for factual, informational purposes only.
                 </p>
               </div>
             </div>
 
             {/* Not Investment Advice */}
-            <div className="flex items-start gap-3 bg-slate-800 rounded-lg p-4">
-              <AlertCircle className="h-5 w-5 text-amber-400 mt-0.5 shrink-0" />
+            <div className="flex items-start gap-3 bg-muted/50 rounded-lg p-4 border border-border">
+              <AlertCircle className="h-5 w-5 text-warning mt-0.5 shrink-0" />
               <div>
-                <p className="text-slate-200 text-xs font-semibold uppercase tracking-wide mb-1">Not Investment Advice</p>
-                <p className="text-slate-400 text-xs leading-relaxed">
+                <p className="text-foreground/80 text-xs font-semibold uppercase tracking-wide mb-1">Not Investment Advice</p>
+                <p className="text-muted-foreground text-xs leading-relaxed">
                   All content on CE Tendies is provided for informational and educational purposes only. Nothing on this platform constitutes financial, investment, legal, or tax advice. Always consult a qualified financial advisor before making investment decisions.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-slate-800">
-            <p className="text-slate-500 text-xs">
+          <div className="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-border">
+            <p className="text-muted-foreground/60 text-xs">
               © {new Date().getFullYear()} CE Tendies. All rights reserved.
             </p>
-            <p className="text-slate-500 text-xs mt-2 md:mt-0">
+            <p className="text-muted-foreground/60 text-xs mt-2 md:mt-0">
               Holdings data sourced from SEC EDGAR public filings · Not affiliated with any featured firm or individual
             </p>
           </div>

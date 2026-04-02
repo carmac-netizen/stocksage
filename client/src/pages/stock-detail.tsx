@@ -28,15 +28,15 @@ export default function StockDetail() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse">
-            <div className="h-8 bg-slate-200 rounded mb-4 w-48"></div>
-            <div className="h-64 bg-slate-200 rounded mb-8"></div>
+            <div className="h-8 bg-muted rounded mb-4 w-48"></div>
+            <div className="h-64 bg-muted rounded mb-8"></div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-48 bg-slate-200 rounded"></div>
+                <div key={i} className="h-48 bg-muted rounded"></div>
               ))}
             </div>
           </div>
@@ -48,13 +48,13 @@ export default function StockDetail() {
 
   if (error || !stock) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Card>
             <CardContent className="p-8 text-center">
-              <h1 className="text-2xl font-bold text-slate-900 mb-4">Stock Not Found</h1>
-              <p className="text-slate-600 mb-4">
+              <h1 className="text-2xl font-bold text-foreground mb-4">Stock Not Found</h1>
+              <p className="text-muted-foreground mb-4">
                 The stock with symbol "{symbol}" could not be found.
               </p>
               <Link href="/">
@@ -71,7 +71,7 @@ export default function StockDetail() {
   const watchlisted = isWatchlisted(stock.symbol);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <Header />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
@@ -84,17 +84,17 @@ export default function StockDetail() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
-                <span className="font-bold text-xl text-slate-600">{stock.symbol}</span>
+              <div className="w-16 h-16 bg-muted/50 rounded-lg flex items-center justify-center">
+                <span className="font-bold text-xl text-muted-foreground">{stock.symbol}</span>
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-slate-900">{stock.name}</h1>
-                <p className="text-lg text-slate-600">{stock.sector}</p>
+                <h1 className="text-3xl font-bold text-foreground">{stock.name}</h1>
+                <p className="text-lg text-muted-foreground">{stock.sector}</p>
               </div>
             </div>
             <div className="flex items-end gap-4">
               <div className="text-right">
-                <div className="text-4xl font-bold text-slate-900">${stock.price}</div>
+                <div className="text-4xl font-bold text-foreground">${stock.price}</div>
                 <div className={`text-lg flex items-center justify-end ${stock.isPositive ? "text-success" : "text-danger"}`}>
                   {stock.isPositive ? <TrendingUp className="h-5 w-5 mr-1" /> : <TrendingDown className="h-5 w-5 mr-1" />}
                   <span>{stock.change}</span>
@@ -120,15 +120,15 @@ export default function StockDetail() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between">
-                <span className="text-slate-600">Symbol:</span>
+                <span className="text-muted-foreground">Symbol:</span>
                 <span className="font-medium">{stock.symbol}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Sector:</span>
+                <span className="text-muted-foreground">Sector:</span>
                 <span className="font-medium">{stock.sector}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Consensus:</span>
+                <span className="text-muted-foreground">Consensus:</span>
                 <Badge
                   variant="secondary"
                   className={`${
@@ -154,11 +154,11 @@ export default function StockDetail() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between">
-                <span className="text-slate-600">Current Price:</span>
+                <span className="text-muted-foreground">Current Price:</span>
                 <span className="font-medium">${stock.price}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Daily Change:</span>
+                <span className="text-muted-foreground">Daily Change:</span>
                 <span className={`font-medium ${stock.isPositive ? "text-success" : "text-danger"}`}>
                   {stock.change}
                 </span>
@@ -171,7 +171,7 @@ export default function StockDetail() {
               <CardTitle>Investment Activity</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-slate-600 text-sm">
+              <p className="text-muted-foreground text-sm">
                 Detailed investment activity and investor holdings data will be displayed here.
               </p>
             </CardContent>
@@ -181,7 +181,7 @@ export default function StockDetail() {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle>Trade {stock.symbol} On</CardTitle>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground/80">
               Open this stock directly on your preferred brokerage platform
             </p>
           </CardHeader>
@@ -195,7 +195,7 @@ export default function StockDetail() {
             <CardTitle>About {stock.name}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-slate-600">
+            <p className="text-muted-foreground">
               Detailed company information, fundamentals, and analysis would be displayed here.
               This would include company description, key metrics, financial data, and investment insights.
             </p>

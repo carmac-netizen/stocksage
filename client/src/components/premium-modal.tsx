@@ -43,7 +43,7 @@ export default function PremiumModal() {
         <div className="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-8 text-white">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-amber-400 rounded-xl flex items-center justify-center">
-              <Crown className="h-6 w-6 text-slate-900" />
+              <Crown className="h-6 w-6 text-black" />
             </div>
             <div>
               <DialogTitle className="text-2xl font-bold text-white">CE Tendies Premium</DialogTitle>
@@ -64,35 +64,35 @@ export default function PremiumModal() {
               onClick={() => setSelectedPlan("monthly")}
               className={`flex-1 border-2 rounded-xl p-4 text-left transition-all ${
                 selectedPlan === "monthly"
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "border-primary bg-primary/10"
+                  : "border-border hover:border-primary/40"
               }`}
             >
-              <div className="font-bold text-slate-900 text-lg">$7.99</div>
-              <div className="text-slate-500 text-sm">per month</div>
+              <div className="font-bold text-foreground text-lg">$7.99</div>
+              <div className="text-muted-foreground text-sm">per month</div>
             </button>
             <button
               onClick={() => setSelectedPlan("annual")}
               className={`flex-1 border-2 rounded-xl p-4 text-left relative transition-all ${
                 selectedPlan === "annual"
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "border-primary bg-primary/10"
+                  : "border-border hover:border-primary/40"
               }`}
             >
               <Badge className="absolute -top-2.5 right-3 bg-emerald-500 text-white text-xs px-2">Save 37%</Badge>
-              <div className="font-bold text-slate-900 text-lg">$59.99</div>
-              <div className="text-slate-500 text-sm">per year · $5/mo</div>
+              <div className="font-bold text-foreground text-lg">$59.99</div>
+              <div className="text-muted-foreground text-sm">per year · $5/mo</div>
             </button>
           </div>
 
           {/* Feature comparison */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Free includes</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Free includes</p>
               <ul className="space-y-2">
                 {FREE_FEATURES.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-600">
-                    <Check className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <Check className="h-4 w-4 text-muted-foreground/60 mt-0.5 shrink-0" />
                     {f}
                   </li>
                 ))}
@@ -102,7 +102,7 @@ export default function PremiumModal() {
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-600 mb-3">Premium adds</p>
               <ul className="space-y-2">
                 {PREMIUM_FEATURES.map((f, i) => (
-                  <li key={i} className={`flex items-start gap-2 text-sm ${f.highlight ? "text-slate-900 font-medium" : "text-slate-600"}`}>
+                  <li key={i} className={`flex items-start gap-2 text-sm ${f.highlight ? "text-foreground font-medium" : "text-muted-foreground"}`}>
                     <f.icon className={`h-4 w-4 mt-0.5 shrink-0 ${f.highlight ? "text-amber-500" : "text-blue-400"}`} />
                     {f.text}
                   </li>
@@ -129,7 +129,7 @@ export default function PremiumModal() {
               </span>
             )}
           </Button>
-          <p className="text-center text-xs text-slate-400 mt-3">
+          <p className="text-center text-xs text-muted-foreground/70 mt-3">
             Demo mode — no payment required. Connect a payment provider to go live.
           </p>
         </div>

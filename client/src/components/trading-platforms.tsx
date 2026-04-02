@@ -56,8 +56,8 @@ const PLATFORMS = [
   {
     name: "Public",
     color: "#3D3D3D",
-    bgColor: "bg-slate-100",
-    textColor: "text-slate-700",
+    bgColor: "bg-muted",
+    textColor: "text-muted-foreground",
     url: (symbol: string) => `https://public.com/stocks/${symbol}`,
     description: "Social investing",
   },
@@ -92,7 +92,7 @@ export function TradingPlatformsCard({ symbol }: TradingPlatformsCardProps) {
           href={platform.url(symbol)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all group bg-white"
+          className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border hover:border-primary/40 hover:shadow-sm transition-all group bg-card"
         >
           <div
             className={`w-10 h-10 rounded-lg ${platform.bgColor} flex items-center justify-center font-bold text-xs ${platform.textColor}`}
@@ -100,12 +100,12 @@ export function TradingPlatformsCard({ symbol }: TradingPlatformsCardProps) {
             {platform.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="text-center">
-            <div className="text-sm font-semibold text-slate-800 group-hover:text-slate-900">
+            <div className="text-sm font-semibold text-foreground group-hover:text-primary">
               {platform.name}
             </div>
-            <div className="text-xs text-slate-500">{platform.description}</div>
+            <div className="text-xs text-muted-foreground">{platform.description}</div>
           </div>
-          <ExternalLink className="h-3 w-3 text-slate-400 group-hover:text-slate-600" />
+          <ExternalLink className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
         </a>
       ))}
     </div>
@@ -133,8 +133,8 @@ export function TradingPlatformsDropdown({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuLabel className="text-xs text-slate-500 font-normal">
-          Open <span className="font-semibold text-slate-700">{symbol}</span> on
+        <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
+          Open <span className="font-semibold text-foreground">{symbol}</span> on
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {PLATFORMS.map((platform) => (
@@ -153,7 +153,7 @@ export function TradingPlatformsDropdown({
                 </div>
                 <span className="text-sm font-medium">{platform.name}</span>
               </div>
-              <ExternalLink className="h-3 w-3 text-slate-400" />
+              <ExternalLink className="h-3 w-3 text-muted-foreground" />
             </a>
           </DropdownMenuItem>
         ))}

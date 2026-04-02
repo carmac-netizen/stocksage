@@ -94,7 +94,7 @@ export default function StockCard({ stock }: StockCardProps) {
       <div className="card-stats">
         <div className="card-stat">
           <span className="card-stat-label">Price</span>
-          <span className="card-stat-value font-bold text-slate-900">${stock.price}</span>
+          <span className="card-stat-value font-bold text-foreground">${stock.price}</span>
         </div>
         <div className={`card-stat ${isPos ? "text-emerald-600" : "text-red-500"}`}>
           <span className="card-stat-label">Change</span>
@@ -105,7 +105,7 @@ export default function StockCard({ stock }: StockCardProps) {
         </div>
         <div className="card-stat">
           <span className="card-stat-label">Rating</span>
-          <span className="card-stat-value font-semibold text-slate-700">{stock.consensus}</span>
+          <span className="card-stat-value font-semibold text-foreground/80">{stock.consensus}</span>
         </div>
       </div>
 
@@ -117,22 +117,22 @@ export default function StockCard({ stock }: StockCardProps) {
               <div
                 key={inv.id}
                 title={inv.name}
-                className="w-6 h-6 rounded-full border-2 border-white bg-slate-300 flex items-center justify-center text-[9px] font-bold text-slate-700 shadow-sm"
+                className="w-6 h-6 rounded-full border-2 border-border bg-muted flex items-center justify-center text-[9px] font-bold text-foreground shadow-sm"
               >
                 {inv.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
               </div>
             ))}
             {stock.investorCount > 3 && (
-              <div className="w-6 h-6 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center text-[9px] font-semibold text-slate-600 shadow-sm">
+              <div className="w-6 h-6 rounded-full border-2 border-border bg-muted/60 flex items-center justify-center text-[9px] font-semibold text-foreground/70 shadow-sm">
                 +{stock.investorCount - 3}
               </div>
             )}
           </div>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-muted-foreground">
             {stock.investorCount} legendary investor{stock.investorCount !== 1 ? "s" : ""}
           </span>
         </div>
-        <span className="text-[10px] text-slate-400 italic">{rarity.description}</span>
+        <span className="text-[10px] text-muted-foreground/70 italic">{rarity.description}</span>
       </div>
 
       {/* Actions */}
@@ -144,8 +144,8 @@ export default function StockCard({ stock }: StockCardProps) {
           title={watchlisted ? "Remove from watchlist" : "Add to watchlist (+25 XP)"}
           className={`card-action-btn ${
             watchlisted
-              ? "bg-amber-100 text-amber-600 border-amber-200"
-              : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-amber-50 hover:text-amber-500 hover:border-amber-200"
+              ? "bg-amber-950/50 text-amber-400 border-amber-800/50"
+              : "bg-muted text-muted-foreground border-border hover:bg-amber-950/40 hover:text-amber-400 hover:border-amber-800/50"
           }`}
         >
           <Star className={`h-3.5 w-3.5 ${watchlisted ? "fill-amber-400" : ""}`} />

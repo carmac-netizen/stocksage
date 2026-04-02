@@ -66,13 +66,13 @@ export default function InvestorProfileCard() {
           <div className="flex items-center gap-4 flex-1">
             <div className="relative shrink-0">
               <div
-                className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${currentLevel.borderColor} bg-white shadow-sm`}
+                className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${currentLevel.borderColor} bg-card shadow-sm`}
               >
                 <span className="text-2xl">{currentLevel.emoji}</span>
-                <span className="text-xs font-bold text-slate-500">Lv.{currentLevel.level}</span>
+                <span className="text-xs font-bold text-muted-foreground">Lv.{currentLevel.level}</span>
               </div>
               {isPremium && (
-                <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center border-2 border-white shadow">
+                <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center border-2 border-card shadow">
                   <Crown className="h-3 w-3 text-white" />
                 </div>
               )}
@@ -91,12 +91,12 @@ export default function InvestorProfileCard() {
               </div>
               {nextLevel ? (
                 <div className="mt-2">
-                  <div className="flex justify-between text-xs text-slate-500 mb-1">
+                  <div className="flex justify-between text-xs text-muted-foreground mb-1">
                     <span>Progress to {nextLevel.emoji} {nextLevel.title}</span>
                     <span>{progressToNext}%</span>
                   </div>
                   <Progress value={progressToNext} className="h-2" />
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-muted-foreground/70 mt-1">
                     {nextLevel.minXP - totalXP} XP to next — view stocks, read analyses, add to watchlist
                   </p>
                 </div>
@@ -138,21 +138,21 @@ export default function InvestorProfileCard() {
                     "Upgrade to Premium for unlimited watchlist, portfolio overlap intelligence, CSV export, and 2× XP."
                   )
                 }
-                className="flex flex-col items-center p-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors cursor-pointer min-w-[72px]"
+                className="flex flex-col items-center p-3 rounded-xl border border-amber-800/50 bg-amber-950/40 hover:bg-amber-950/60 transition-colors cursor-pointer min-w-[72px]"
               >
                 <Crown className="h-5 w-5 text-amber-500 mb-1" />
-                <span className="text-xs font-semibold text-amber-700">Upgrade</span>
-                <span className="text-xs text-amber-500">Premium</span>
+                <span className="text-xs font-semibold text-amber-400">Upgrade</span>
+                <span className="text-xs text-amber-500/80">Premium</span>
               </button>
             ) : (
               <button
                 onClick={handleExport}
                 title="Export watchlist to CSV"
-                className="flex flex-col items-center p-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors cursor-pointer min-w-[72px]"
+                className="flex flex-col items-center p-3 rounded-xl border border-emerald-800/50 bg-emerald-950/40 hover:bg-emerald-950/60 transition-colors cursor-pointer min-w-[72px]"
               >
                 <Download className="h-5 w-5 text-emerald-600 mb-1" />
-                <span className="text-xs font-semibold text-emerald-700">Export</span>
-                <span className="text-xs text-emerald-500">CSV</span>
+                <span className="text-xs font-semibold text-emerald-400">Export</span>
+                <span className="text-xs text-emerald-500/80">CSV</span>
               </button>
             )}
           </div>
@@ -160,9 +160,9 @@ export default function InvestorProfileCard() {
 
         {/* Watchlist full warning */}
         {watchlistFull && activeTab !== "watchlist" && (
-          <div className="mt-4 flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5">
-            <Crown className="h-4 w-4 text-amber-500 shrink-0" />
-            <p className="text-sm text-amber-700 flex-1">
+          <div className="mt-4 flex items-center gap-3 bg-amber-950/40 border border-amber-800/40 rounded-lg px-4 py-2.5">
+            <Crown className="h-4 w-4 text-amber-400 shrink-0" />
+            <p className="text-sm text-amber-400 flex-1">
               Watchlist full ({FREE_WATCHLIST_LIMIT}/{FREE_WATCHLIST_LIMIT}).{" "}
               <button
                 onClick={() =>
@@ -180,11 +180,11 @@ export default function InvestorProfileCard() {
 
         {/* ── Collection tab ── */}
         {activeTab === "collection" && (
-          <div className="mt-5 pt-4 border-t border-slate-200">
+          <div className="mt-5 pt-4 border-t border-border">
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-              <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                <Layers className="h-4 w-4 text-indigo-500" /> Your Card Collection
-                <span className="font-normal text-slate-400">
+              <h4 className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
+                <Layers className="h-4 w-4 text-indigo-400" /> Your Card Collection
+                <span className="font-normal text-muted-foreground">
                   ({collectedCards.length} discovered)
                 </span>
               </h4>
@@ -204,7 +204,7 @@ export default function InvestorProfileCard() {
             </div>
 
             {collectedCards.length === 0 ? (
-              <div className="text-center py-6 text-slate-400">
+              <div className="text-center py-6 text-muted-foreground">
                 <Layers className="h-10 w-10 mx-auto mb-2 opacity-20" />
                 <p className="text-sm font-medium">No cards collected yet</p>
                 <p className="text-xs mt-1">
@@ -232,7 +232,7 @@ export default function InvestorProfileCard() {
                         <span className="text-sm font-black" style={{ color: r.artText }}>
                           {stock.symbol}
                         </span>
-                        <span className="text-[9px] text-slate-400 leading-tight text-center line-clamp-1">
+                        <span className="text-[9px] text-muted-foreground/70 leading-tight text-center line-clamp-1">
                           {stock.name.split(" ")[0]}
                         </span>
                         <div className="flex gap-0.5 mt-1">
@@ -251,9 +251,9 @@ export default function InvestorProfileCard() {
 
         {/* ── Achievements tab ── */}
         {activeTab === "achievements" && (
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-amber-500" /> Achievements
+          <div className="mt-5 pt-4 border-t border-border">
+            <h4 className="text-sm font-semibold text-foreground/80 mb-3 flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-amber-400" /> Achievements
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
               {ALL_ACHIEVEMENTS.map((ach) => {
@@ -264,12 +264,12 @@ export default function InvestorProfileCard() {
                     title={`${ach.title}: ${ach.description}${ach.xp ? ` (+${ach.xp} XP)` : ""}`}
                     className={`flex flex-col items-center p-2.5 rounded-lg border text-center transition-all ${
                       unlocked
-                        ? "bg-white border-amber-200 shadow-sm"
-                        : "bg-slate-50 border-slate-200 opacity-50"
+                        ? "bg-card border-amber-800/50 shadow-sm"
+                        : "bg-muted/30 border-border opacity-50"
                     }`}
                   >
                     <span className="text-xl mb-1">{unlocked ? ach.icon : "🔒"}</span>
-                    <span className={`text-xs font-medium leading-tight ${unlocked ? "text-slate-800" : "text-slate-400"}`}>
+                    <span className={`text-xs font-medium leading-tight ${unlocked ? "text-foreground" : "text-muted-foreground"}`}>
                       {ach.title}
                     </span>
                     {unlocked && ach.xp > 0 && (
@@ -280,7 +280,7 @@ export default function InvestorProfileCard() {
               })}
             </div>
             {ALL_ACHIEVEMENTS.length - unlockedAchievements.length > 0 && (
-              <p className="text-xs text-slate-400 mt-3 text-center">
+              <p className="text-xs text-muted-foreground/70 mt-3 text-center">
                 {ALL_ACHIEVEMENTS.length - unlockedAchievements.length} badges still to unlock
               </p>
             )}
@@ -289,12 +289,12 @@ export default function InvestorProfileCard() {
 
         {/* ── Watchlist tab ── */}
         {activeTab === "watchlist" && (
-          <div className="mt-5 pt-4 border-t border-slate-200">
+          <div className="mt-5 pt-4 border-t border-border">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-blue-600" /> Your Watchlist
+              <h4 className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
+                <BookMarked className="h-4 w-4 text-blue-400" /> Your Watchlist
                 {!isPremium && (
-                  <span className="text-xs text-slate-400 font-normal">
+                  <span className="text-xs text-muted-foreground font-normal">
                     ({watchlist.length}/{FREE_WATCHLIST_LIMIT} —{" "}
                     <button
                       onClick={() =>
@@ -317,7 +317,7 @@ export default function InvestorProfileCard() {
               )}
             </div>
             {watchlist.length === 0 ? (
-              <div className="text-center py-6 text-slate-400">
+              <div className="text-center py-6 text-muted-foreground">
                 <BookMarked className="h-8 w-8 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No stocks saved yet</p>
                 <p className="text-xs mt-1">Hit the ⭐ icon on any card to save it here</p>
@@ -326,12 +326,12 @@ export default function InvestorProfileCard() {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                 {watchlist.map((item) => (
                   <Link key={item.symbol} href={`/stock/${item.symbol}`}>
-                    <div className="flex flex-col items-center p-3 rounded-lg border border-blue-100 bg-white hover:shadow-sm hover:border-blue-300 transition-all cursor-pointer">
-                      <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center mb-1.5 border border-blue-100">
-                        <span className="font-bold text-xs text-blue-700">{item.symbol}</span>
+                    <div className="flex flex-col items-center p-3 rounded-lg border border-blue-800/40 bg-blue-950/30 hover:shadow-sm hover:border-blue-600/50 transition-all cursor-pointer">
+                      <div className="w-8 h-8 bg-blue-950/60 rounded-lg flex items-center justify-center mb-1.5 border border-blue-800/50">
+                        <span className="font-bold text-xs text-blue-400">{item.symbol}</span>
                       </div>
-                      <span className="text-xs font-medium text-slate-800 truncate w-full text-center">{item.name.split(" ")[0]}</span>
-                      <span className="text-[10px] text-slate-400">{item.sector}</span>
+                      <span className="text-xs font-medium text-foreground/80 truncate w-full text-center">{item.name.split(" ")[0]}</span>
+                      <span className="text-[10px] text-muted-foreground">{item.sector}</span>
                     </div>
                   </Link>
                 ))}
@@ -361,12 +361,12 @@ function StatTile({
     <button
       onClick={onClick}
       className={`flex flex-col items-center p-3 rounded-xl border transition-colors cursor-pointer min-w-[72px] ${
-        active ? "bg-white border-slate-300 shadow-sm" : "bg-white/60 border-transparent hover:bg-white"
+        active ? "bg-card border-border shadow-sm" : "bg-card/40 border-transparent hover:bg-card/80"
       }`}
     >
       {icon}
-      <span className="text-lg font-bold text-slate-900 mt-1">{value}</span>
-      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-lg font-bold text-foreground mt-1">{value}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
     </button>
   );
 }
