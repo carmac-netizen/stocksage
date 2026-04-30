@@ -34,11 +34,13 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Database Schema
-The application uses four main tables:
+The application uses six main tables:
 - **investors**: Stores investor information (name, company, AUM, performance metrics)
 - **stocks**: Contains stock data (symbol, name, sector, price, consensus ratings)
 - **holdings**: Junction table linking investors to their stock positions
 - **recentActivities**: Tracks recent buy/sell activities by investors
+- **bot_trades**: Records every order placed by the trading bot (symbol, side, qty, price, score, reason, alpaca order id, paper flag)
+- **bot_config**: Singleton row holding bot settings (enabled, paper, max positions, position size %, buy/sell thresholds, scan interval)
 
 ### API Endpoints
 - `/api/investors` - CRUD operations for investors
@@ -46,12 +48,26 @@ The application uses four main tables:
 - `/api/stocks` - Stock data and operations
 - `/api/stocks/top` - Top performing stocks
 - `/api/stocks/trending` - Trending stocks with investor data
+- `/api/bot/status` - Bot runtime state + Alpaca account/clock snapshot
+- `/api/bot/config` (GET, PUT) - Read or update bot configuration
+- `/api/bot/signals` - Live BUY/SELL/HOLD signals computed from CE Tendies data
+- `/api/bot/positions` - Current Alpaca positions
+- `/api/bot/orders` - Recent Alpaca orders
+- `/api/bot/trades` - Bot-initiated trades persisted in DB
+- `/api/bot/scan` (POST) - Manually trigger one scan cycle
 
 ### Frontend Pages
 - **Dashboard**: Main landing page with overview sections
 - **Stock Detail**: Individual stock information and investor holdings
 - **Investor Detail**: Detailed investor profile and portfolio
+- **Trading Bot** (`/trading-bot`): Algorithmic trading dashboard — live signal scorecard, open Alpaca positions, recent bot trades, account overview, strategy controls (paper/live mode toggle, start/stop, manual scan, threshold settings)
 - **Not Found**: 404 error handling
+
+### Trading Bot Architecture
+- **`server/alpaca.ts`** — Lightweight REST client wrapping Alpaca's `/v2/account`, `/v2/positions`, `/v2/orders`, `/v2/clock`, `/v2/positions/:symbol` endpoints. Switches between `https://paper-api.alpaca.markets` and `https://api.alpaca.markets` based on the `paper` config flag.
+- **`server/trading-strategy.ts`** — Pure scoring engine that converts CE Tendies data (consensus rating, investor count/rarity, recent activity, geopolitical opportunity list, price momentum) into a 0–100 score and a BUY/SELL/HOLD signal.
+- **`server/bot.ts`** — Bot controller. Holds in-memory runtime state, schedules `runScan()` on an interval, executes orders through the Alpaca client during market hours, and writes every trade to `bot_trades`. Auto-resumes on server boot if `bot_config.enabled` is true.
+- **Environment secrets:** `ALPACA_API_KEY` and `ALPACA_API_SECRET`. Free paper-trading keys are available from alpaca.markets.
 
 ### UI Components
 - **Header**: Navigation with mobile-responsive menu

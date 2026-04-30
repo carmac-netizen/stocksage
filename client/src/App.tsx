@@ -10,6 +10,7 @@ import PremiumModal from "@/components/premium-modal";
 import Dashboard from "@/pages/dashboard";
 import StockDetail from "@/pages/stock-detail";
 import InvestorDetail from "@/pages/investor-detail";
+import TradingBot from "@/pages/trading-bot";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/stock/:symbol" component={StockDetail} />
       <Route path="/investor/:id" component={InvestorDetail} />
+      <Route path="/trading-bot" component={TradingBot} />
       <Route component={NotFound} />
     </Switch>
   );

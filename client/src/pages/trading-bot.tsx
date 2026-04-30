@@ -1,0 +1,846 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import Header from "@/components/header";
+import Footer from "@/components/footer";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import {
+  Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
+  Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, XCircle,
+  Clock, DollarSign,
+} from "lucide-react";
+
+interface BotConfig {
+  id: string;
+  enabled: boolean;
+  paper: boolean;
+  maxPositions: number;
+  maxPositionPct: string;
+  buyThreshold: number;
+  sellThreshold: number;
+  scanIntervalMins: number;
+  lastScanAt: string | null;
+}
+
+interface BotStatus {
+  runtime: {
+    running: boolean;
+    lastScanAt: string | null;
+    lastScanResult: string | null;
+    lastError: string | null;
+    configured: boolean;
+  };
+  config: BotConfig;
+  account: {
+    equity: string;
+    buying_power: string;
+    cash: string;
+    portfolio_value: string;
+    long_market_value: string;
+    status: string;
+  } | null;
+  clock: { is_open: boolean; next_open: string; next_close: string } | null;
+  alpacaError: string | null;
+}
+
+interface Signal {
+  symbol: string;
+  name: string;
+  sector: string;
+  price: string;
+  score: number;
+  signal: "BUY" | "SELL" | "HOLD";
+  reason: string;
+  investorCount: number;
+  breakdown: {
+    consensus: number;
+    rarity: number;
+    recentActivity: number;
+    geoOpportunity: number;
+    priceAction: number;
+  };
+}
+
+interface AlpacaPosition {
+  symbol: string;
+  qty: string;
+  avg_entry_price: string;
+  market_value: string;
+  unrealized_pl: string;
+  unrealized_plpc: string;
+  current_price: string;
+}
+
+interface BotTrade {
+  id: string;
+  symbol: string;
+  side: string;
+  qty: string;
+  price: string | null;
+  status: string;
+  reason: string | null;
+  score: number | null;
+  paper: boolean;
+  createdAt: string;
+}
+
+const fmtMoney = (v: string | number | null | undefined) => {
+  if (v === null || v === undefined) return "—";
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  if (!Number.isFinite(n)) return "—";
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const fmtPct = (v: string | number | null | undefined) => {
+  if (v === null || v === undefined) return "—";
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  if (!Number.isFinite(n)) return "—";
+  return `${(n * 100).toFixed(2)}%`;
+};
+
+const fmtTime = (s: string | null | undefined) => {
+  if (!s) return "Never";
+  return new Date(s).toLocaleString();
+};
+
+function SignalBadge({ signal }: { signal: "BUY" | "SELL" | "HOLD" }) {
+  if (signal === "BUY") {
+    return (
+      <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 hover:bg-emerald-950/60">
+        BUY
+      </Badge>
+    );
+  }
+  if (signal === "SELL") {
+    return (
+      <Badge className="bg-red-950/60 text-red-400 border border-red-800/50 hover:bg-red-950/60">
+        SELL
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-muted text-muted-foreground border border-border hover:bg-muted">
+      HOLD
+    </Badge>
+  );
+}
+
+export default function TradingBotPage() {
+  const { toast } = useToast();
+  const [showLiveConfirm, setShowLiveConfirm] = useState(false);
+
+  // Local form state (initialized from server config)
+  const [form, setForm] = useState<Partial<BotConfig>>({});
+
+  const { data: status, isLoading: statusLoading } = useQuery<BotStatus>({
+    queryKey: ["/api/bot/status"],
+    refetchInterval: 30000,
+  });
+
+  const { data: signals = [] } = useQuery<Signal[]>({
+    queryKey: ["/api/bot/signals"],
+    refetchInterval: 60000,
+  });
+
+  const { data: positions = [] } = useQuery<AlpacaPosition[]>({
+    queryKey: ["/api/bot/positions"],
+    refetchInterval: 30000,
+  });
+
+  const { data: trades = [] } = useQuery<BotTrade[]>({
+    queryKey: ["/api/bot/trades"],
+    refetchInterval: 30000,
+  });
+
+  // Sync local form when config loads
+  useEffect(() => {
+    if (status?.config && Object.keys(form).length === 0) {
+      setForm({
+        maxPositions: status.config.maxPositions,
+        maxPositionPct: status.config.maxPositionPct,
+        buyThreshold: status.config.buyThreshold,
+        sellThreshold: status.config.sellThreshold,
+        scanIntervalMins: status.config.scanIntervalMins,
+      });
+    }
+  }, [status?.config]);
+
+  const updateConfig = useMutation({
+    mutationFn: async (patch: Partial<BotConfig>) => {
+      const res = await apiRequest("PUT", "/api/bot/config", patch);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/config"] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const runScan = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/bot/scan", {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Scan complete", description: data.message });
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/trades"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/positions"] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const config = status?.config;
+  const runtime = status?.runtime;
+  const account = status?.account;
+  const clock = status?.clock;
+
+  const handleToggleEnabled = (enabled: boolean) => {
+    updateConfig.mutate({ enabled });
+  };
+
+  const handleTogglePaper = (paper: boolean) => {
+    if (!paper && !showLiveConfirm) {
+      setShowLiveConfirm(true);
+      return;
+    }
+    setShowLiveConfirm(false);
+    updateConfig.mutate({ paper, enabled: false }); // Stop bot when switching modes
+  };
+
+  const handleSaveSettings = () => {
+    updateConfig.mutate(form);
+    toast({ title: "Settings saved" });
+  };
+
+  const totalUnrealizedPL = positions.reduce((sum, p) => sum + parseFloat(p.unrealized_pl || "0"), 0);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <Header />
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-primary/20 border border-primary/40 rounded-xl flex items-center justify-center">
+              <Bot className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Trading Bot</h1>
+              <p className="text-sm text-muted-foreground">
+                Algorithmic trading powered by CE Tendies investor intelligence
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {config?.paper ? (
+              <Badge className="bg-blue-950/60 text-blue-400 border border-blue-800/50 hover:bg-blue-950/60">
+                PAPER TRADING
+              </Badge>
+            ) : (
+              <Badge className="bg-red-950/60 text-red-400 border border-red-800/50 hover:bg-red-950/60">
+                LIVE TRADING
+              </Badge>
+            )}
+            {runtime?.configured ? (
+              <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 hover:bg-emerald-950/60">
+                <CheckCircle2 className="h-3 w-3 mr-1" /> API Connected
+              </Badge>
+            ) : (
+              <Badge className="bg-amber-950/60 text-amber-400 border border-amber-800/50 hover:bg-amber-950/60">
+                <XCircle className="h-3 w-3 mr-1" /> API Not Connected
+              </Badge>
+            )}
+            {runtime?.running ? (
+              <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 hover:bg-emerald-950/60">
+                <Activity className="h-3 w-3 mr-1" /> Running
+              </Badge>
+            ) : (
+              <Badge className="bg-muted text-muted-foreground border border-border hover:bg-muted">
+                Stopped
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {/* Live trading warning */}
+        {!config?.paper && (
+          <Card className="bg-red-950/40 border-red-800/50">
+            <CardContent className="pt-6 flex items-start gap-3">
+              <ShieldAlert className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-semibold text-red-400">Live trading is enabled.</p>
+                <p className="text-red-300/80 mt-1">
+                  This bot will execute orders with real money. Monitor closely. You can switch
+                  back to paper trading at any time in Settings below.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* API not configured warning */}
+        {!runtime?.configured && (
+          <Card className="bg-amber-950/40 border-amber-800/50">
+            <CardContent className="pt-6 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-semibold text-amber-400">Alpaca API keys not configured.</p>
+                <p className="text-amber-300/80 mt-1">
+                  Add <code className="bg-black/30 px-1 rounded">ALPACA_API_KEY</code> and{" "}
+                  <code className="bg-black/30 px-1 rounded">ALPACA_API_SECRET</code> to your
+                  Replit secrets. Get free paper-trading keys at{" "}
+                  <a
+                    href="https://alpaca.markets/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline text-amber-200 hover:text-white"
+                  >
+                    alpaca.markets
+                  </a>.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Alpaca error */}
+        {status?.alpacaError && (
+          <Card className="bg-red-950/40 border-red-800/50">
+            <CardContent className="pt-6 flex items-start gap-3">
+              <XCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-semibold text-red-400">Alpaca API error</p>
+                <p className="text-red-300/80 mt-1 font-mono text-xs">{status.alpacaError}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Control panel */}
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5 text-primary" />
+              Bot Controls
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-border">
+                <div>
+                  <p className="text-sm font-semibold">Bot Status</p>
+                  <p className="text-xs text-muted-foreground">
+                    {runtime?.running ? "Scanning on schedule" : "Idle — no automated trading"}
+                  </p>
+                </div>
+                <Switch
+                  checked={!!runtime?.running}
+                  onCheckedChange={handleToggleEnabled}
+                  disabled={!runtime?.configured || updateConfig.isPending}
+                  data-testid="switch-bot-enabled"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-border">
+                <div>
+                  <p className="text-sm font-semibold">Trading Mode</p>
+                  <p className="text-xs text-muted-foreground">
+                    {config?.paper ? "Paper (simulated)" : "Live (real money)"}
+                  </p>
+                </div>
+                <Switch
+                  checked={!config?.paper}
+                  onCheckedChange={(v) => handleTogglePaper(!v)}
+                  disabled={updateConfig.isPending}
+                  data-testid="switch-paper-mode"
+                />
+              </div>
+
+              <Button
+                onClick={() => runScan.mutate()}
+                disabled={!runtime?.configured || runScan.isPending}
+                className="h-auto py-4"
+                data-testid="button-manual-scan"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${runScan.isPending ? "animate-spin" : ""}`} />
+                {runScan.isPending ? "Scanning..." : "Run Scan Now"}
+              </Button>
+            </div>
+
+            {showLiveConfirm && (
+              <div className="p-4 rounded-lg bg-red-950/40 border border-red-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2 text-sm">
+                  <ShieldAlert className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-red-400">Confirm switch to LIVE trading?</strong>{" "}
+                    <span className="text-red-300/80">
+                      Real money will be used. The bot will be stopped on switch.
+                    </span>
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setShowLiveConfirm(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-red-600 hover:bg-red-700 text-white"
+                    onClick={() => handleTogglePaper(false)}
+                    data-testid="button-confirm-live"
+                  >
+                    Yes, go live
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="text-xs text-muted-foreground flex flex-wrap gap-4">
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Last scan: {fmtTime(runtime?.lastScanAt)}
+              </span>
+              {runtime?.lastScanResult && <span>· {runtime.lastScanResult}</span>}
+              {clock && (
+                <span>
+                  · Market{" "}
+                  {clock.is_open ? (
+                    <span className="text-emerald-400">open</span>
+                  ) : (
+                    <span className="text-amber-400">closed</span>
+                  )}
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Account overview */}
+        {account && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className="bg-card border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <Wallet className="h-3.5 w-3.5" /> Equity
+                </div>
+                <div className="text-2xl font-bold">{fmtMoney(account.equity)}</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <DollarSign className="h-3.5 w-3.5" /> Buying Power
+                </div>
+                <div className="text-2xl font-bold">{fmtMoney(account.buying_power)}</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <Target className="h-3.5 w-3.5" /> Long Market Value
+                </div>
+                <div className="text-2xl font-bold">{fmtMoney(account.long_market_value)}</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  {totalUnrealizedPL >= 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5" />
+                  )}
+                  Unrealized P&L
+                </div>
+                <div
+                  className={`text-2xl font-bold ${
+                    totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-red-400"
+                  }`}
+                >
+                  {totalUnrealizedPL >= 0 ? "+" : ""}
+                  {fmtMoney(totalUnrealizedPL)}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Signals + Positions */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="bg-card border-border lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                Signal Scorecard
+              </CardTitle>
+              <CardDescription>
+                Stocks scored 0–100 using consensus, investor rarity, recent activity, and
+                geopolitical opportunity. Buy ≥ {config?.buyThreshold ?? 60}, Sell ≤{" "}
+                {config?.sellThreshold ?? 25}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-xs uppercase text-muted-foreground border-b border-border">
+                    <tr>
+                      <th className="text-left p-3">Symbol</th>
+                      <th className="text-left p-3">Sector</th>
+                      <th className="text-right p-3">Price</th>
+                      <th className="text-center p-3">Score</th>
+                      <th className="text-center p-3">Signal</th>
+                      <th className="text-left p-3 hidden md:table-cell">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {signals.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="text-center p-6 text-muted-foreground">
+                          No signals yet
+                        </td>
+                      </tr>
+                    )}
+                    {signals.map((s) => (
+                      <tr
+                        key={s.symbol}
+                        className="border-b border-border/50 hover:bg-muted/20 transition-colors"
+                        data-testid={`signal-row-${s.symbol}`}
+                      >
+                        <td className="p-3">
+                          <div className="font-bold">{s.symbol}</div>
+                          <div className="text-xs text-muted-foreground truncate max-w-[140px]">
+                            {s.name}
+                          </div>
+                        </td>
+                        <td className="p-3 text-muted-foreground text-xs">{s.sector}</td>
+                        <td className="p-3 text-right font-mono">{fmtMoney(s.price)}</td>
+                        <td className="p-3 text-center">
+                          <span
+                            className={`inline-block min-w-[48px] py-1 rounded text-xs font-bold ${
+                              s.score >= (config?.buyThreshold ?? 60)
+                                ? "bg-emerald-950/60 text-emerald-400"
+                                : s.score <= (config?.sellThreshold ?? 25)
+                                ? "bg-red-950/60 text-red-400"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {s.score}
+                          </span>
+                        </td>
+                        <td className="p-3 text-center">
+                          <SignalBadge signal={s.signal} />
+                        </td>
+                        <td className="p-3 text-xs text-muted-foreground hidden md:table-cell max-w-[260px]">
+                          {s.reason}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-primary" />
+                Open Positions
+              </CardTitle>
+              <CardDescription>
+                {positions.length} position{positions.length === 1 ? "" : "s"} held in your{" "}
+                {config?.paper ? "paper" : "live"} account
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {positions.length === 0 ? (
+                <div className="p-6 text-center text-sm text-muted-foreground">
+                  No open positions
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {positions.map((p) => {
+                    const pl = parseFloat(p.unrealized_pl);
+                    return (
+                      <div
+                        key={p.symbol}
+                        className="p-4 hover:bg-muted/20 transition-colors"
+                        data-testid={`position-${p.symbol}`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="font-bold">{p.symbol}</div>
+                          <div
+                            className={`text-sm font-semibold ${
+                              pl >= 0 ? "text-emerald-400" : "text-red-400"
+                            }`}
+                          >
+                            {pl >= 0 ? "+" : ""}
+                            {fmtMoney(pl)}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>
+                            {p.qty} shares @ {fmtMoney(p.avg_entry_price)}
+                          </span>
+                          <span className={pl >= 0 ? "text-emerald-400" : "text-red-400"}>
+                            {fmtPct(p.unrealized_plpc)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Trades */}
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-primary" />
+              Recent Bot Trades
+            </CardTitle>
+            <CardDescription>The last 100 trades executed by the bot</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-xs uppercase text-muted-foreground border-b border-border">
+                  <tr>
+                    <th className="text-left p-3">Time</th>
+                    <th className="text-left p-3">Symbol</th>
+                    <th className="text-center p-3">Side</th>
+                    <th className="text-right p-3">Qty</th>
+                    <th className="text-right p-3">Price</th>
+                    <th className="text-center p-3">Score</th>
+                    <th className="text-left p-3">Status</th>
+                    <th className="text-left p-3 hidden lg:table-cell">Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {trades.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="text-center p-6 text-muted-foreground">
+                        No trades yet
+                      </td>
+                    </tr>
+                  )}
+                  {trades.map((t) => (
+                    <tr
+                      key={t.id}
+                      className="border-b border-border/50 hover:bg-muted/20"
+                      data-testid={`trade-row-${t.id}`}
+                    >
+                      <td className="p-3 text-xs text-muted-foreground">
+                        {new Date(t.createdAt).toLocaleString()}
+                      </td>
+                      <td className="p-3 font-bold">{t.symbol}</td>
+                      <td className="p-3 text-center">
+                        {t.side === "buy" ? (
+                          <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 hover:bg-emerald-950/60">
+                            BUY
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-red-950/60 text-red-400 border border-red-800/50 hover:bg-red-950/60">
+                            SELL
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="p-3 text-right font-mono">{t.qty}</td>
+                      <td className="p-3 text-right font-mono">{t.price ? fmtMoney(t.price) : "—"}</td>
+                      <td className="p-3 text-center text-xs">{t.score ?? "—"}</td>
+                      <td className="p-3 text-xs capitalize">{t.status}</td>
+                      <td className="p-3 text-xs text-muted-foreground hidden lg:table-cell max-w-[280px] truncate">
+                        {t.reason}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Settings */}
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5 text-primary" />
+              Strategy Settings
+            </CardTitle>
+            <CardDescription>
+              Tune risk parameters and signal thresholds. Changes apply on next scan.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="maxPositions">Max concurrent positions</Label>
+                <Input
+                  id="maxPositions"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={form.maxPositions ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, maxPositions: parseInt(e.target.value) || 1 })
+                  }
+                  data-testid="input-max-positions"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Bot will not buy if you already hold this many positions
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="maxPositionPct">Max position size (% of equity)</Label>
+                <Input
+                  id="maxPositionPct"
+                  type="number"
+                  min={0.1}
+                  max={100}
+                  step={0.1}
+                  value={form.maxPositionPct ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, maxPositionPct: e.target.value })
+                  }
+                  data-testid="input-max-position-pct"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Each new buy will be capped at this % of total equity
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="buyThreshold">Buy signal threshold (0–100)</Label>
+                <Input
+                  id="buyThreshold"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={form.buyThreshold ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, buyThreshold: parseInt(e.target.value) || 0 })
+                  }
+                  data-testid="input-buy-threshold"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Score must be ≥ this value to trigger a BUY (default 60)
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="sellThreshold">Sell signal threshold (0–100)</Label>
+                <Input
+                  id="sellThreshold"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={form.sellThreshold ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, sellThreshold: parseInt(e.target.value) || 0 })
+                  }
+                  data-testid="input-sell-threshold"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Score ≤ this value triggers a SELL on held positions (default 25)
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="scanIntervalMins">Scan interval (minutes)</Label>
+                <Input
+                  id="scanIntervalMins"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={form.scanIntervalMins ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, scanIntervalMins: parseInt(e.target.value) || 30 })
+                  }
+                  data-testid="input-scan-interval"
+                />
+                <p className="text-xs text-muted-foreground">
+                  How often the bot re-scans signals (default 30 min)
+                </p>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="flex justify-end">
+              <Button
+                onClick={handleSaveSettings}
+                disabled={updateConfig.isPending}
+                data-testid="button-save-settings"
+              >
+                Save Settings
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Strategy explainer */}
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" />
+              How the Strategy Scores Stocks
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground space-y-2">
+            <p>
+              Each tracked stock receives a score from 0 to 100 based on five CE Tendies signals:
+            </p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>
+                <span className="text-foreground font-semibold">Consensus rating (0–30)</span> —
+                Strong Buy = 30, Buy = 20, Hold = 5
+              </li>
+              <li>
+                <span className="text-foreground font-semibold">Investor rarity (0–25)</span> —
+                Number of legendary investors holding the stock (5+ = 25, 4 = 20, 3 = 15)
+              </li>
+              <li>
+                <span className="text-foreground font-semibold">Recent activity (-15 to +20)</span>{" "}
+                — +10 per "Added", -8 per "Reduced"
+              </li>
+              <li>
+                <span className="text-foreground font-semibold">Geopolitical opportunity (0 or 20)</span>{" "}
+                — +20 if the stock is in the geopolitical opportunity picks
+              </li>
+              <li>
+                <span className="text-foreground font-semibold">Price momentum (0 or 5)</span> —
+                +5 if today's change is positive
+              </li>
+            </ul>
+            <p className="pt-2">
+              When a stock crosses the BUY threshold and you don't already hold it, the bot
+              places a market order sized at "max position %" of equity. When a held stock drops
+              below the SELL threshold, the bot closes that position. Trades only execute during
+              regular market hours.
+            </p>
+          </CardContent>
+        </Card>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

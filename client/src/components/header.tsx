@@ -8,6 +8,7 @@ const navItems = [
   { href: "/investors", label: "Investors" },
   { href: "/picks", label: "Top Picks" },
   { href: "/watchlist", label: "Watchlist" },
+  { href: "/trading-bot", label: "Trading Bot" },
 ];
 
 export default function Header() {

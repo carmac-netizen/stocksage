@@ -13,13 +13,18 @@ import {
   type MarketConsensus,
   type InvestorSummary,
   type StockOverlap,
+  type BotTrade,
+  type BotConfig,
+  type InsertBotTrade,
   investors,
   stocks,
   holdings,
-  recentActivities
+  recentActivities,
+  botTrades,
+  botConfig as botConfigTable
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 
 export interface IStorage {
   // Investor operations
@@ -56,6 +61,12 @@ export interface IStorage {
 
   // Premium: overlap intelligence
   getStockOverlap(): Promise<StockOverlap[]>;
+
+  // Trading bot operations
+  getBotConfig(): Promise<BotConfig>;
+  upsertBotConfig(updates: Partial<BotConfig>): Promise<BotConfig>;
+  getBotTrades(limit?: number): Promise<BotTrade[]>;
+  createBotTrade(trade: InsertBotTrade): Promise<BotTrade>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -373,6 +384,37 @@ export class DatabaseStorage implements IStorage {
         avgReturn: `+${avgReturn.toFixed(1)}%`,
       };
     }).sort((a, b) => b.investorCount - a.investorCount);
+  }
+
+  // ─── Trading bot ────────────────────────────────────────────────────────────
+  async getBotConfig(): Promise<BotConfig> {
+    const [existing] = await db.select().from(botConfigTable).where(eq(botConfigTable.id, "singleton"));
+    if (existing) return existing;
+    const [created] = await db
+      .insert(botConfigTable)
+      .values({ id: "singleton" })
+      .returning();
+    return created;
+  }
+
+  async upsertBotConfig(updates: Partial<BotConfig>): Promise<BotConfig> {
+    await this.getBotConfig(); // Ensure row exists
+    const { id: _id, updatedAt: _updatedAt, ...patch } = updates as any;
+    const [updated] = await db
+      .update(botConfigTable)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(botConfigTable.id, "singleton"))
+      .returning();
+    return updated;
+  }
+
+  async getBotTrades(limit = 50): Promise<BotTrade[]> {
+    return db.select().from(botTrades).orderBy(desc(botTrades.createdAt)).limit(limit);
+  }
+
+  async createBotTrade(trade: InsertBotTrade): Promise<BotTrade> {
+    const [created] = await db.insert(botTrades).values(trade).returning();
+    return created;
   }
 }
 

@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import * as alpaca from "./alpaca";
+import { generateSignals } from "./trading-strategy";
+import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Investors endpoints
@@ -164,6 +167,120 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(consensus);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch market consensus" });
+    }
+  });
+
+  // ─── Trading Bot ───────────────────────────────────────────────────────────
+  app.get("/api/bot/status", async (_req, res) => {
+    try {
+      const config = await storage.getBotConfig();
+      const runtime = getRuntimeState();
+      let account = null;
+      let clock = null;
+      if (runtime.configured) {
+        try {
+          [account, clock] = await Promise.all([
+            alpaca.getAccount(config.paper),
+            alpaca.getClock(config.paper),
+          ]);
+        } catch (err: any) {
+          return res.json({ runtime, config, account: null, clock: null, alpacaError: err.message });
+        }
+      }
+      res.json({ runtime, config, account, clock, alpacaError: null });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get bot status" });
+    }
+  });
+
+  app.get("/api/bot/config", async (_req, res) => {
+    try {
+      res.json(await storage.getBotConfig());
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/bot/config", async (req, res) => {
+    try {
+      const allowed = [
+        "enabled", "paper", "maxPositions", "maxPositionPct",
+        "buyThreshold", "sellThreshold", "scanIntervalMins",
+      ] as const;
+      const patch: Record<string, any> = {};
+      for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
+
+      const updated = await storage.upsertBotConfig(patch);
+
+      // Apply runtime side-effects
+      if ("enabled" in patch) {
+        if (patch.enabled) {
+          await startBot();
+        } else {
+          stopBot();
+        }
+      } else if (getRuntimeState().running && ("scanIntervalMins" in patch || "paper" in patch)) {
+        // Restart scheduling so the new interval / mode takes effect
+        stopBot();
+        await startBot();
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to update bot config" });
+    }
+  });
+
+  app.get("/api/bot/trades", async (_req, res) => {
+    try {
+      res.json(await storage.getBotTrades(100));
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/bot/positions", async (_req, res) => {
+    try {
+      const config = await storage.getBotConfig();
+      if (!alpaca.isConfigured()) return res.json([]);
+      const positions = await alpaca.getPositions(config.paper);
+      res.json(positions);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch positions" });
+    }
+  });
+
+  app.get("/api/bot/orders", async (_req, res) => {
+    try {
+      const config = await storage.getBotConfig();
+      if (!alpaca.isConfigured()) return res.json([]);
+      const orders = await alpaca.getOrders(config.paper, 50);
+      res.json(orders);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch orders" });
+    }
+  });
+
+  app.get("/api/bot/signals", async (_req, res) => {
+    try {
+      const [config, stocksList, activities] = await Promise.all([
+        storage.getBotConfig(),
+        storage.getTrendingStocks(),
+        storage.getRecentActivities(),
+      ]);
+      const signals = generateSignals(stocksList, activities, config.buyThreshold, config.sellThreshold);
+      res.json(signals);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to compute signals" });
+    }
+  });
+
+  app.post("/api/bot/scan", async (_req, res) => {
+    try {
+      const result = await runScan();
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Scan failed" });
     }
   });
 
