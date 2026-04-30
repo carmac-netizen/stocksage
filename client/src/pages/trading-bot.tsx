@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
   Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, XCircle,
-  Clock, DollarSign,
+  Clock, DollarSign, LineChart, Trophy, AlertCircle,
 } from "lucide-react";
 
 interface BotConfig {
@@ -91,6 +91,36 @@ interface BotTrade {
   createdAt: string;
 }
 
+interface BacktestResult {
+  startDate: string;
+  endDate: string;
+  tradingDays: number;
+  startingEquity: number;
+  endingEquity: number;
+  totalReturn: number;
+  totalReturnPct: number;
+  benchmarkSymbol: string;
+  benchmarkReturnPct: number;
+  alpha: number;
+  maxDrawdownPct: number;
+  sharpeRatio: number;
+  volatilityPct: number;
+  winRate: number;
+  buyThresholdUsed: number;
+  picks: Array<{
+    symbol: string;
+    score: number;
+    shares: number;
+    entryPrice: number;
+    exitPrice: number;
+    pnl: number;
+    pnlPct: number;
+  }>;
+  equityCurve: Array<{ date: string; portfolio: number; benchmark: number }>;
+  notes: string[];
+  verdict: string;
+}
+
 const fmtMoney = (v: string | number | null | undefined) => {
   if (v === null || v === undefined) return "—";
   const n = typeof v === "string" ? parseFloat(v) : v;
@@ -132,12 +162,38 @@ function SignalBadge({ signal }: { signal: "BUY" | "SELL" | "HOLD" }) {
   );
 }
 
+function EquityChart({ data }: { data: Array<{ date: string; portfolio: number; benchmark: number }> }) {
+  if (data.length < 2) return null;
+  const w = 600;
+  const h = 180;
+  const pad = 8;
+  const allValues = data.flatMap((d) => [d.portfolio, d.benchmark]);
+  const min = Math.min(...allValues);
+  const max = Math.max(...allValues);
+  const range = max - min || 1;
+  const xStep = (w - pad * 2) / (data.length - 1);
+  const y = (v: number) => h - pad - ((v - min) / range) * (h - pad * 2);
+  const portfolioPath = data.map((d, i) => `${i === 0 ? "M" : "L"} ${pad + i * xStep} ${y(d.portfolio)}`).join(" ");
+  const benchmarkPath = data.map((d, i) => `${i === 0 ? "M" : "L"} ${pad + i * xStep} ${y(d.benchmark)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-44" data-testid="equity-chart">
+      <path d={benchmarkPath} fill="none" stroke="hsl(var(--muted-foreground))" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7" />
+      <path d={portfolioPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export default function TradingBotPage() {
   const { toast } = useToast();
   const [showLiveConfirm, setShowLiveConfirm] = useState(false);
 
   // Local form state (initialized from server config)
   const [form, setForm] = useState<Partial<BotConfig>>({});
+
+  // Backtest state
+  const [backtestDays, setBacktestDays] = useState<number>(30);
+  const [backtestThreshold, setBacktestThreshold] = useState<string>("");
+  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
 
   const { data: status, isLoading: statusLoading } = useQuery<BotStatus>({
     queryKey: ["/api/bot/status"],
@@ -199,6 +255,26 @@ export default function TradingBotPage() {
     },
     onError: (err: any) => {
       toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const runBacktest = useMutation({
+    mutationFn: async () => {
+      const body: { days: number; buyThreshold?: number } = { days: backtestDays };
+      const t = parseInt(backtestThreshold);
+      if (Number.isFinite(t)) body.buyThreshold = t;
+      const res = await apiRequest("POST", "/api/bot/backtest", body);
+      return res.json() as Promise<BacktestResult>;
+    },
+    onSuccess: (data) => {
+      setBacktestResult(data);
+      toast({
+        title: "Backtest complete",
+        description: `${data.tradingDays} days · ${data.totalReturnPct >= 0 ? "+" : ""}${data.totalReturnPct.toFixed(2)}%`,
+      });
+    },
+    onError: (err: any) => {
+      toast({ title: "Backtest failed", description: err.message, variant: "destructive" });
     },
   });
 
@@ -797,6 +873,222 @@ export default function TradingBotPage() {
         </Card>
 
         {/* Strategy explainer */}
+        {/* ── BACKTEST SECTION ── */}
+        <Card className="bg-card border-border" data-testid="backtest-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <LineChart className="h-5 w-5 text-primary" />
+              Strategy Backtest
+            </CardTitle>
+            <CardDescription>
+              Simulate the algorithm's picks against real historical Alpaca price data and compare to the SPY benchmark. The honest way to evaluate "will this make money?" before committing real capital.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="bt-days" className="text-xs text-muted-foreground">
+                  Lookback (days)
+                </Label>
+                <Input
+                  id="bt-days"
+                  type="number"
+                  min="7"
+                  max="365"
+                  value={backtestDays}
+                  onChange={(e) => setBacktestDays(Math.max(7, Math.min(365, parseInt(e.target.value) || 30)))}
+                  data-testid="input-backtest-days"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="bt-threshold" className="text-xs text-muted-foreground">
+                  Buy threshold (blank = use bot setting)
+                </Label>
+                <Input
+                  id="bt-threshold"
+                  type="number"
+                  min="0"
+                  max="100"
+                  placeholder={String(config?.buyThreshold ?? 60)}
+                  value={backtestThreshold}
+                  onChange={(e) => setBacktestThreshold(e.target.value)}
+                  data-testid="input-backtest-threshold"
+                  className="mt-1"
+                />
+              </div>
+              <div className="flex items-end">
+                <Button
+                  className="w-full"
+                  onClick={() => runBacktest.mutate()}
+                  disabled={runBacktest.isPending}
+                  data-testid="button-run-backtest"
+                >
+                  {runBacktest.isPending ? (
+                    <>
+                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                      Running…
+                    </>
+                  ) : (
+                    <>
+                      <LineChart className="h-4 w-4 mr-2" />
+                      Run Backtest
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            {backtestResult && (
+              <div className="space-y-4 pt-2" data-testid="backtest-results">
+                {/* Verdict */}
+                <div
+                  className={`rounded-lg border p-4 ${
+                    backtestResult.alpha > 0
+                      ? "bg-green-950/40 border-green-800/50"
+                      : "bg-red-950/40 border-red-800/50"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <Trophy
+                      className={`h-5 w-5 mt-0.5 flex-shrink-0 ${
+                        backtestResult.alpha > 0 ? "text-green-400" : "text-red-400"
+                      }`}
+                    />
+                    <div>
+                      <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+                        Verdict · {backtestResult.startDate} → {backtestResult.endDate}
+                      </div>
+                      <div
+                        className={`text-sm leading-relaxed ${
+                          backtestResult.alpha > 0 ? "text-green-200" : "text-red-200"
+                        }`}
+                        data-testid="text-verdict"
+                      >
+                        {backtestResult.verdict}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Headline metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground">Strategy Return</div>
+                    <div
+                      className={`text-xl font-bold ${
+                        backtestResult.totalReturnPct >= 0 ? "text-green-400" : "text-red-400"
+                      }`}
+                      data-testid="text-total-return"
+                    >
+                      {backtestResult.totalReturnPct >= 0 ? "+" : ""}
+                      {backtestResult.totalReturnPct.toFixed(2)}%
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      ${backtestResult.totalReturn.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                    </div>
+                  </div>
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground">SPY Benchmark</div>
+                    <div className="text-xl font-bold text-foreground">
+                      {backtestResult.benchmarkReturnPct >= 0 ? "+" : ""}
+                      {backtestResult.benchmarkReturnPct.toFixed(2)}%
+                    </div>
+                    <div
+                      className={`text-xs mt-1 font-semibold ${
+                        backtestResult.alpha >= 0 ? "text-green-400" : "text-red-400"
+                      }`}
+                    >
+                      Alpha {backtestResult.alpha >= 0 ? "+" : ""}
+                      {backtestResult.alpha.toFixed(2)}%
+                    </div>
+                  </div>
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground">Sharpe Ratio</div>
+                    <div className="text-xl font-bold text-foreground">{backtestResult.sharpeRatio.toFixed(2)}</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Vol {backtestResult.volatilityPct.toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground">Max Drawdown</div>
+                    <div className="text-xl font-bold text-orange-400">
+                      -{backtestResult.maxDrawdownPct.toFixed(2)}%
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Win rate {backtestResult.winRate.toFixed(0)}%
+                    </div>
+                  </div>
+                </div>
+
+                {/* Equity curve */}
+                <div className="bg-muted/20 rounded-lg p-4 border border-border">
+                  <div className="flex items-center justify-between mb-2 text-xs">
+                    <div className="flex items-center gap-3">
+                      <span className="flex items-center gap-1.5">
+                        <span className="inline-block w-3 h-0.5 bg-primary" /> Strategy
+                      </span>
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="inline-block w-3 h-0.5 border-t border-dashed border-muted-foreground" /> SPY
+                      </span>
+                    </div>
+                    <span className="text-muted-foreground">{backtestResult.tradingDays} trading days</span>
+                  </div>
+                  <EquityChart data={backtestResult.equityCurve} />
+                </div>
+
+                {/* Per-pick breakdown */}
+                <div>
+                  <div className="text-sm font-semibold mb-2">Per-Pick Performance</div>
+                  <div className="overflow-x-auto rounded-lg border border-border">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
+                        <tr>
+                          <th className="text-left px-3 py-2">Symbol</th>
+                          <th className="text-right px-3 py-2">Score</th>
+                          <th className="text-right px-3 py-2">Entry</th>
+                          <th className="text-right px-3 py-2">Exit</th>
+                          <th className="text-right px-3 py-2">P&amp;L</th>
+                          <th className="text-right px-3 py-2">Return</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {backtestResult.picks.map((p) => (
+                          <tr key={p.symbol} className="border-t border-border" data-testid={`backtest-row-${p.symbol}`}>
+                            <td className="px-3 py-2 font-semibold">{p.symbol}</td>
+                            <td className="px-3 py-2 text-right text-muted-foreground">{p.score}</td>
+                            <td className="px-3 py-2 text-right">${p.entryPrice.toFixed(2)}</td>
+                            <td className="px-3 py-2 text-right">${p.exitPrice.toFixed(2)}</td>
+                            <td className={`px-3 py-2 text-right font-semibold ${p.pnl >= 0 ? "text-green-400" : "text-red-400"}`}>
+                              {p.pnl >= 0 ? "+" : ""}${p.pnl.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                            </td>
+                            <td className={`px-3 py-2 text-right font-semibold ${p.pnlPct >= 0 ? "text-green-400" : "text-red-400"}`}>
+                              {p.pnlPct >= 0 ? "+" : ""}{p.pnlPct.toFixed(2)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Caveats / notes */}
+                <div className="bg-yellow-950/30 border border-yellow-900/50 rounded-lg p-3">
+                  <div className="flex items-start gap-2 mb-2">
+                    <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                    <div className="text-xs font-semibold text-yellow-200">Backtest Limitations — Read Before Trading Live</div>
+                  </div>
+                  <ul className="text-xs text-muted-foreground space-y-1 pl-6 list-disc">
+                    {backtestResult.notes.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

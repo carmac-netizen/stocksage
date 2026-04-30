@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import * as alpaca from "./alpaca";
 import { generateSignals } from "./trading-strategy";
 import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
+import { runBacktest } from "./backtest";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Investors endpoints
@@ -281,6 +282,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Scan failed" });
+    }
+  });
+
+  app.post("/api/bot/backtest", async (req, res) => {
+    try {
+      const days = Math.max(7, Math.min(365, parseInt(req.body?.days) || 30));
+      const buyThreshold = req.body?.buyThreshold !== undefined
+        ? Math.max(0, Math.min(100, parseInt(req.body.buyThreshold)))
+        : undefined;
+      const result = await runBacktest(days, buyThreshold);
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Backtest failed" });
     }
   });
 

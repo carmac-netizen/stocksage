@@ -146,6 +146,13 @@ The application uses six main tables:
 - ✅ Vite Fast Refresh warning fixed: ALL_ACHIEVEMENTS + LEVELS extracted to `client/src/lib/investor-profile-data.ts`
 - ✅ Route ordering fix: `/api/stocks/overlap` moved before `/api/stocks/:id` wildcard
 
+### April 30, 2026 - Algorithmic Trading Bot + Backtester
+- ✅ **Trading bot live**: `server/alpaca.ts` (paper/live REST wrapper), `server/trading-strategy.ts` (0–100 scoring), `server/bot.ts` (controller w/ scheduling), `bot_trades` + `bot_config` tables
+- ✅ **Scoring formula**: consensus (0–30) + investor rarity (0–25) + recent activity (-15..+20) + geopolitical opportunity (0/20) + price momentum (0/5). BUY ≥ 60, SELL ≤ 25 by default
+- ✅ **Trading dashboard** at `/trading-bot` — controls (enable/paper/scan), account stats, signal scorecard, open positions, recent trades, strategy settings
+- ✅ **Strategy backtester** (`server/backtest.ts`, `/api/bot/backtest`) — pulls real Alpaca historical IEX bars for current BUY picks + SPY benchmark, computes total return, alpha, Sharpe, max drawdown, win rate, equity curve, per-pick P&L, and a plain-English verdict. Backtest UI section on the trading-bot page accepts custom lookback (days) and buy threshold
+- ✅ Safety: bot defaults to paper mode, defaults to stopped, force-stops when toggling between paper/live to require conscious re-enable
+
 ### July 29, 2025 - Database Migration Complete
 - ✅ Successfully migrated from in-memory storage to PostgreSQL database
 - ✅ Created comprehensive database schema with proper relations
