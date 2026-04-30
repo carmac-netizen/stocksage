@@ -5,6 +5,7 @@ import * as alpaca from "./alpaca";
 import { generateSignals } from "./trading-strategy";
 import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
 import { runBacktest } from "./backtest";
+import { getRefreshStatus, runRefreshNow } from "./data-refresh";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Investors endpoints
@@ -283,6 +284,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Scan failed" });
     }
+  });
+
+  app.get("/api/data/refresh-status", async (_req, res) => {
+    res.json(getRefreshStatus());
+  });
+
+  app.post("/api/data/refresh", async (_req, res) => {
+    const result = await runRefreshNow();
+    if (result.ok) res.json({ ...result, status: getRefreshStatus() });
+    else res.status(409).json(result);
   });
 
   app.post("/api/bot/backtest", async (req, res) => {

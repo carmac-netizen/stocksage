@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
   Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, XCircle,
-  Clock, DollarSign, LineChart, Trophy, AlertCircle,
+  Clock, DollarSign, LineChart, Trophy, AlertCircle, Database,
 } from "lucide-react";
 
 interface BotConfig {
@@ -89,6 +89,16 @@ interface BotTrade {
   score: number | null;
   paper: boolean;
   createdAt: string;
+}
+
+interface RefreshStatus {
+  lastRefreshAt: string | null;
+  lastRefreshResult: string | null;
+  lastError: string | null;
+  isRunning: boolean;
+  nextScheduledRefresh: string | null;
+  intervalDays: number;
+  dataSourceConfigured: boolean;
 }
 
 interface BacktestResult {
@@ -213,6 +223,25 @@ export default function TradingBotPage() {
   const { data: trades = [] } = useQuery<BotTrade[]>({
     queryKey: ["/api/bot/trades"],
     refetchInterval: 30000,
+  });
+
+  const { data: refreshStatus } = useQuery<RefreshStatus>({
+    queryKey: ["/api/data/refresh-status"],
+    refetchInterval: 60000,
+  });
+
+  const triggerRefresh = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/data/refresh", {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Refresh ran", description: data.message });
+      queryClient.invalidateQueries({ queryKey: ["/api/data/refresh-status"] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Refresh failed", description: err.message, variant: "destructive" });
+    },
   });
 
   // Sync local form when config loads
@@ -872,7 +901,80 @@ export default function TradingBotPage() {
           </CardContent>
         </Card>
 
-        {/* Strategy explainer */}
+        {/* ── DATA REFRESH SECTION ── */}
+        <Card className="bg-card border-border" data-testid="refresh-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-5 w-5 text-primary" />
+              Investor Data Refresh
+            </CardTitle>
+            <CardDescription>
+              Schedules a monthly refresh of investor holdings so the strategy can adapt as legends update their positions. Without this, the bot keeps recommending the same stocks forever.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                <div className="text-xs text-muted-foreground">Last refresh</div>
+                <div className="text-sm font-semibold mt-1" data-testid="text-last-refresh">
+                  {refreshStatus?.lastRefreshAt ? fmtTime(refreshStatus.lastRefreshAt) : "Never"}
+                </div>
+                {refreshStatus?.lastRefreshResult && (
+                  <div className="text-xs text-muted-foreground mt-1">{refreshStatus.lastRefreshResult}</div>
+                )}
+              </div>
+              <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                <div className="text-xs text-muted-foreground">Next scheduled</div>
+                <div className="text-sm font-semibold mt-1" data-testid="text-next-refresh">
+                  {refreshStatus?.nextScheduledRefresh ? fmtTime(refreshStatus.nextScheduledRefresh) : "—"}
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Every {refreshStatus?.intervalDays ?? 30} days
+                </div>
+              </div>
+              <div className="flex items-end">
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  onClick={() => triggerRefresh.mutate()}
+                  disabled={triggerRefresh.isPending || refreshStatus?.isRunning}
+                  data-testid="button-refresh-now"
+                >
+                  {triggerRefresh.isPending || refreshStatus?.isRunning ? (
+                    <>
+                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                      Refreshing…
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Refresh Now
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            {!refreshStatus?.dataSourceConfigured && (
+              <div className="bg-yellow-950/30 border border-yellow-900/50 rounded-lg p-3">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                  <div className="text-xs text-muted-foreground">
+                    <span className="text-yellow-200 font-semibold">Data source not yet configured.</span>{" "}
+                    The scheduler is running, but the refresh hook is currently a no-op. To make this functional you need a 13F data feed:
+                    <ul className="list-disc pl-5 mt-2 space-y-0.5">
+                      <li><span className="text-foreground">SEC EDGAR</span> — free, but requires parsing 13F-HR XML information tables</li>
+                      <li><span className="text-foreground">Whalewisdom / FinTel</span> — paid APIs, turnkey but $$$</li>
+                      <li><span className="text-foreground">Manual quarterly updates</span> — after each 13F filing window</li>
+                    </ul>
+                    Wire any of these into <code className="text-foreground bg-muted px-1 rounded">refreshInvestorHoldings()</code> in <code className="text-foreground bg-muted px-1 rounded">server/data-refresh.ts</code> and flip the <code className="text-foreground bg-muted px-1 rounded">dataSourceConfigured</code> flag.
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* ── BACKTEST SECTION ── */}
         <Card className="bg-card border-border" data-testid="backtest-card">
           <CardHeader>
