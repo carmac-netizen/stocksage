@@ -146,6 +146,14 @@ The application uses six main tables:
 - ✅ Vite Fast Refresh warning fixed: ALL_ACHIEVEMENTS + LEVELS extracted to `client/src/lib/investor-profile-data.ts`
 - ✅ Route ordering fix: `/api/stocks/overlap` moved before `/api/stocks/:id` wildcard
 
+### April 30, 2026 - Stop-loss / Take-profit / Trailing-stop
+- ✅ Added `stopLossPct` (default 8%), `takeProfitPct` (default 0% / off), `useTrailingStop` (default false) to `bot_config`
+- ✅ **Live bot** (`server/bot.ts`) checks exits before signal-based SELL in priority: stop-loss → trailing-stop → take-profit → SELL signal. Uses Alpaca's `unrealized_plpc` for fixed; tracks per-position peak in-memory for trailing
+- ✅ **Backtester** accepts `applyRiskRules`/`stopLossPct`/`takeProfitPct`/`useTrailingStop`. Walks daily bars, exits at trigger-day close, freezes cash for remainder. Per-pick result includes `exitReason` (`held`/`stop_loss`/`trailing_stop`/`take_profit`) and `exitDate`
+- 📊 180-day comparison (threshold 40): no rules: −7.37% alpha / 20% maxDD; fixed 8% stop: −11.74% alpha / 7% maxDD; trailing 10%: −10.85% alpha / 9% maxDD. Stops cap drawdown but cut MSFT/NVDA winners that recovered post-exit
+- ✅ UI: "Risk controls" subsection in Strategy Settings (stop-loss %, take-profit %, trailing toggle); "Apply stop-loss" panel in Backtest section for A/B testing before saving to live bot
+- ✅ Per-pick table now shows colored Exit Reason column with exit date
+
 ### April 30, 2026 - Algorithmic Trading Bot + Backtester
 - ✅ **Trading bot live**: `server/alpaca.ts` (paper/live REST wrapper), `server/trading-strategy.ts` (0–100 scoring), `server/bot.ts` (controller w/ scheduling), `bot_trades` + `bot_config` tables
 - ✅ **Scoring formula**: consensus (0–30) + investor rarity (0–25) + recent activity (-15..+20) + geopolitical opportunity (0/20) + price momentum (0/5). BUY ≥ 60, SELL ≤ 25 by default

@@ -70,6 +70,10 @@ export const botConfig = pgTable("bot_config", {
   buyThreshold: integer("buy_threshold").notNull().default(60),
   sellThreshold: integer("sell_threshold").notNull().default(25),
   scanIntervalMins: integer("scan_interval_mins").notNull().default(30),
+  // Risk management. Set to 0 to disable a rule.
+  stopLossPct: decimal("stop_loss_pct", { precision: 5, scale: 2 }).notNull().default("8.00"),
+  takeProfitPct: decimal("take_profit_pct", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  useTrailingStop: boolean("use_trailing_stop").notNull().default(false),
   lastScanAt: timestamp("last_scan_at"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });

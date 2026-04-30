@@ -20,6 +20,15 @@ interface PickResult {
   exitPrice: number;
   pnl: number;
   pnlPct: number;
+  exitReason: "held" | "stop_loss" | "take_profit" | "trailing_stop";
+  exitDate: string;
+}
+
+export interface BacktestRiskConfig {
+  applyRiskRules: boolean;
+  stopLossPct: number;        // 0 disables
+  takeProfitPct: number;      // 0 disables
+  useTrailingStop: boolean;   // if true, stopLossPct measures drop from peak
 }
 
 export interface BacktestResult {
@@ -42,6 +51,7 @@ export interface BacktestResult {
   notes: string[];
   verdict: string;
   buyThresholdUsed: number;
+  riskConfig: BacktestRiskConfig;
 }
 
 async function dataFetch(path: string, params: Record<string, string>): Promise<any> {
@@ -134,6 +144,7 @@ function buildVerdict(r: {
 export async function runBacktest(
   days: number,
   customBuyThreshold?: number,
+  customRisk?: Partial<BacktestRiskConfig>,
 ): Promise<BacktestResult> {
   const [config, stocksList, activities] = await Promise.all([
     storage.getBotConfig(),
@@ -142,6 +153,13 @@ export async function runBacktest(
   ]);
 
   const buyThreshold = customBuyThreshold ?? config.buyThreshold;
+
+  const risk: BacktestRiskConfig = {
+    applyRiskRules: customRisk?.applyRiskRules ?? false,
+    stopLossPct: customRisk?.stopLossPct ?? parseFloat(config.stopLossPct ?? "0") ?? 0,
+    takeProfitPct: customRisk?.takeProfitPct ?? parseFloat(config.takeProfitPct ?? "0") ?? 0,
+    useTrailingStop: customRisk?.useTrailingStop ?? config.useTrailingStop ?? false,
+  };
 
   const signals = generateSignals(stocksList, activities, buyThreshold, config.sellThreshold);
   const buyPicks = signals.filter((s) => s.signal === "BUY");
@@ -180,29 +198,85 @@ export async function runBacktest(
   const startingEquity = 100_000;
   const allocPerStock = startingEquity / validPicks.length;
 
-  // Day 1 entry prices = first available close per symbol
-  const positions: Record<string, { entryPrice: number; shares: number }> = {};
+  // Per-symbol simulation state
+  interface SimState {
+    entryPrice: number;
+    shares: number;
+    peakPrice: number;          // for trailing stop
+    lastSeenClose: number;
+    exitPrice: number | null;
+    exitDate: string | null;
+    exitReason: PickResult["exitReason"];
+    cashAfterExit: number;      // value frozen at exit (shares * exitPrice)
+  }
+
+  const sim: Record<string, SimState> = {};
   for (const pick of validPicks) {
     const firstBar = bars[pick.symbol][0];
     const entryPrice = firstBar.c;
     const shares = allocPerStock / entryPrice;
-    positions[pick.symbol] = { entryPrice, shares };
+    sim[pick.symbol] = {
+      entryPrice,
+      shares,
+      peakPrice: entryPrice,
+      lastSeenClose: entryPrice,
+      exitPrice: null,
+      exitDate: null,
+      exitReason: "held",
+      cashAfterExit: 0,
+    };
   }
 
   const benchEntry = bars.SPY[0].c;
   const benchShares = startingEquity / benchEntry;
 
-  // Build equity curve (carry-forward last close if a symbol is missing a day)
-  const lastSeenClose: Record<string, number> = {};
-  for (const pick of validPicks) lastSeenClose[pick.symbol] = positions[pick.symbol].entryPrice;
-
   const equityCurve: Array<{ date: string; portfolio: number; benchmark: number }> = [];
+
   for (const date of dates) {
     let portfolioValue = 0;
     for (const pick of validPicks) {
+      const s = sim[pick.symbol];
+
+      // If already exited, contribute frozen cash
+      if (s.exitPrice !== null) {
+        portfolioValue += s.cashAfterExit;
+        continue;
+      }
+
       const close = closesBySymbol[pick.symbol].get(date);
-      if (close !== undefined) lastSeenClose[pick.symbol] = close;
-      portfolioValue += positions[pick.symbol].shares * lastSeenClose[pick.symbol];
+      if (close !== undefined) {
+        s.lastSeenClose = close;
+        if (close > s.peakPrice) s.peakPrice = close;
+      }
+
+      // Check exit rules using today's close (only if risk rules enabled)
+      if (risk.applyRiskRules && close !== undefined) {
+        const pnlPctNow = ((close - s.entryPrice) / s.entryPrice) * 100;
+        const drawFromPeak = ((s.peakPrice - close) / s.peakPrice) * 100;
+
+        let triggered: PickResult["exitReason"] | null = null;
+        if (risk.stopLossPct > 0) {
+          if (risk.useTrailingStop) {
+            if (drawFromPeak >= risk.stopLossPct) triggered = "trailing_stop";
+          } else {
+            if (pnlPctNow <= -risk.stopLossPct) triggered = "stop_loss";
+          }
+        }
+        if (!triggered && risk.takeProfitPct > 0 && pnlPctNow >= risk.takeProfitPct) {
+          triggered = "take_profit";
+        }
+
+        if (triggered) {
+          s.exitPrice = close;
+          s.exitDate = date;
+          s.exitReason = triggered;
+          s.cashAfterExit = s.shares * close;
+          portfolioValue += s.cashAfterExit;
+          continue;
+        }
+      }
+
+      portfolioValue += s.shares * s.lastSeenClose;
     }
     const benchClose = closesBySymbol.SPY.get(date) ?? benchEntry;
     equityCurve.push({ date, portfolio: portfolioValue, benchmark: benchShares * benchClose });
@@ -237,15 +311,27 @@ export async function runBacktest(
   const sharpeRatio = stdDev > 0 ? (meanReturn / stdDev) * Math.sqrt(252) : 0;
   const volatilityPct = stdDev * Math.sqrt(252) * 100;
 
-  // Per-pick performance
+  // Per-pick performance (uses simulated exit price if a stop/take-profit fired)
   const pickResults: PickResult[] = validPicks.map((pick) => {
     const stockBars = bars[pick.symbol];
-    const entryPrice = positions[pick.symbol].entryPrice;
-    const exitPrice = stockBars[stockBars.length - 1].c;
-    const shares = positions[pick.symbol].shares;
+    const s = sim[pick.symbol];
+    const entryPrice = s.entryPrice;
+    const exitPrice = s.exitPrice ?? stockBars[stockBars.length - 1].c;
+    const exitDate = s.exitDate ?? dates[dates.length - 1];
+    const shares = s.shares;
     const pnl = (exitPrice - entryPrice) * shares;
     const pnlPct = ((exitPrice - entryPrice) / entryPrice) * 100;
-    return { symbol: pick.symbol, score: pick.score, shares, entryPrice, exitPrice, pnl, pnlPct };
+    return {
+      symbol: pick.symbol,
+      score: pick.score,
+      shares,
+      entryPrice,
+      exitPrice,
+      pnl,
+      pnlPct,
+      exitReason: s.exitReason,
+      exitDate,
+    };
   }).sort((a, b) => b.pnlPct - a.pnlPct);
 
   const winners = pickResults.filter((p) => p.pnl > 0).length;
@@ -269,6 +355,14 @@ export async function runBacktest(
   notes.push(
     `Costs not modeled: this backtest assumes zero commissions (Alpaca does charge $0 for stocks) and ignores slippage and bid-ask spreads. Real fills may be slightly worse.`,
   );
+  if (risk.applyRiskRules) {
+    const exited = pickResults.filter((p) => p.exitReason !== "held").length;
+    const stopType = risk.useTrailingStop ? `trailing ${risk.stopLossPct}%` : `fixed ${risk.stopLossPct}%`;
+    const tpDesc = risk.takeProfitPct > 0 ? `, take-profit +${risk.takeProfitPct}%` : "";
+    notes.push(`Risk rules applied: ${stopType} stop-loss${tpDesc}. ${exited}/${pickResults.length} positions exited early; remainder held to end of window. Exits occur at the daily close on the trigger day.`);
+  } else {
+    notes.push(`No risk rules applied — pure buy-and-hold. Toggle "Apply stop-loss" to simulate stop-loss / take-profit / trailing-stop exits.`);
+  }
 
   const verdict = buildVerdict({
     totalReturnPct,
@@ -299,5 +393,6 @@ export async function runBacktest(
     notes,
     verdict,
     buyThresholdUsed: buyThreshold,
+    riskConfig: risk,
   };
 }

@@ -26,6 +26,9 @@ interface BotConfig {
   buyThreshold: number;
   sellThreshold: number;
   scanIntervalMins: number;
+  stopLossPct: string;
+  takeProfitPct: string;
+  useTrailingStop: boolean;
   lastScanAt: string | null;
 }
 
@@ -125,10 +128,18 @@ interface BacktestResult {
     exitPrice: number;
     pnl: number;
     pnlPct: number;
+    exitReason: "held" | "stop_loss" | "take_profit" | "trailing_stop";
+    exitDate: string;
   }>;
   equityCurve: Array<{ date: string; portfolio: number; benchmark: number }>;
   notes: string[];
   verdict: string;
+  riskConfig: {
+    applyRiskRules: boolean;
+    stopLossPct: number;
+    takeProfitPct: number;
+    useTrailingStop: boolean;
+  };
 }
 
 const fmtMoney = (v: string | number | null | undefined) => {
@@ -203,6 +214,10 @@ export default function TradingBotPage() {
   // Backtest state
   const [backtestDays, setBacktestDays] = useState<number>(30);
   const [backtestThreshold, setBacktestThreshold] = useState<string>("");
+  const [backtestApplyRisk, setBacktestApplyRisk] = useState<boolean>(false);
+  const [backtestStopLoss, setBacktestStopLoss] = useState<string>("8");
+  const [backtestTakeProfit, setBacktestTakeProfit] = useState<string>("0");
+  const [backtestUseTrailing, setBacktestUseTrailing] = useState<boolean>(false);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
 
   const { data: status, isLoading: statusLoading } = useQuery<BotStatus>({
@@ -253,6 +268,9 @@ export default function TradingBotPage() {
         buyThreshold: status.config.buyThreshold,
         sellThreshold: status.config.sellThreshold,
         scanIntervalMins: status.config.scanIntervalMins,
+        stopLossPct: status.config.stopLossPct,
+        takeProfitPct: status.config.takeProfitPct,
+        useTrailingStop: status.config.useTrailingStop,
       });
     }
   }, [status?.config]);
@@ -289,9 +307,24 @@ export default function TradingBotPage() {
 
   const runBacktest = useMutation({
     mutationFn: async () => {
-      const body: { days: number; buyThreshold?: number } = { days: backtestDays };
+      const body: {
+        days: number;
+        buyThreshold?: number;
+        applyRiskRules?: boolean;
+        stopLossPct?: number;
+        takeProfitPct?: number;
+        useTrailingStop?: boolean;
+      } = { days: backtestDays };
       const t = parseInt(backtestThreshold);
       if (Number.isFinite(t)) body.buyThreshold = t;
+      if (backtestApplyRisk) {
+        body.applyRiskRules = true;
+        body.useTrailingStop = backtestUseTrailing;
+        const sl = parseFloat(backtestStopLoss);
+        const tp = parseFloat(backtestTakeProfit);
+        if (Number.isFinite(sl)) body.stopLossPct = sl;
+        if (Number.isFinite(tp)) body.takeProfitPct = tp;
+      }
       const res = await apiRequest("POST", "/api/bot/backtest", body);
       return res.json() as Promise<BacktestResult>;
     },
@@ -889,6 +922,77 @@ export default function TradingBotPage() {
 
             <Separator />
 
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <ShieldAlert className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold">Risk controls</h3>
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Backtests showed the strategy bled through deep drawdowns (e.g. MSFT −19%) waiting for a SELL signal. These exits cut losses early.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="stopLossPct">Stop-loss (%)</Label>
+                  <Input
+                    id="stopLossPct"
+                    type="number"
+                    min={0}
+                    max={50}
+                    step={0.5}
+                    value={form.stopLossPct ?? ""}
+                    onChange={(e) =>
+                      setForm({ ...form, stopLossPct: e.target.value })
+                    }
+                    data-testid="input-stop-loss-pct"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Auto-sell if a position drops this far. Set to 0 to disable. Default 8%.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="takeProfitPct">Take-profit (%)</Label>
+                  <Input
+                    id="takeProfitPct"
+                    type="number"
+                    min={0}
+                    max={500}
+                    step={1}
+                    value={form.takeProfitPct ?? ""}
+                    onChange={(e) =>
+                      setForm({ ...form, takeProfitPct: e.target.value })
+                    }
+                    data-testid="input-take-profit-pct"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Auto-sell if a position gains this much. 0 = disabled (let winners run).
+                  </p>
+                </div>
+
+                <div className="md:col-span-2 flex items-start gap-3 bg-muted/30 rounded-lg p-3 border border-border">
+                  <Switch
+                    id="useTrailingStop"
+                    checked={!!form.useTrailingStop}
+                    onCheckedChange={(checked) =>
+                      setForm({ ...form, useTrailingStop: checked })
+                    }
+                    data-testid="switch-use-trailing-stop"
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="useTrailingStop" className="cursor-pointer">
+                      Use trailing stop instead of fixed
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      When ON, stop-loss % measures the drop from the position's <em>peak price</em> (locks in gains). When OFF, it measures the drop from your entry price (classic stop-loss).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
             <div className="flex justify-end">
               <Button
                 onClick={handleSaveSettings}
@@ -1041,6 +1145,74 @@ export default function TradingBotPage() {
               </div>
             </div>
 
+            {/* Risk-rule simulation toggle */}
+            <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
+              <div className="flex items-start gap-3">
+                <Switch
+                  id="bt-apply-risk"
+                  checked={backtestApplyRisk}
+                  onCheckedChange={setBacktestApplyRisk}
+                  data-testid="switch-backtest-apply-risk"
+                />
+                <div className="flex-1">
+                  <Label htmlFor="bt-apply-risk" className="cursor-pointer text-sm font-semibold">
+                    Apply stop-loss / take-profit rules
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Off = pure buy-and-hold (current behavior). On = simulates exits at the daily close when triggers fire. Use this to A/B test risk controls before saving them to the live bot.
+                  </p>
+                </div>
+              </div>
+
+              {backtestApplyRisk && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border">
+                  <div>
+                    <Label htmlFor="bt-stop-loss" className="text-xs text-muted-foreground">
+                      Stop-loss (%)
+                    </Label>
+                    <Input
+                      id="bt-stop-loss"
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="0.5"
+                      value={backtestStopLoss}
+                      onChange={(e) => setBacktestStopLoss(e.target.value)}
+                      data-testid="input-backtest-stop-loss"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="bt-take-profit" className="text-xs text-muted-foreground">
+                      Take-profit (%, 0 = off)
+                    </Label>
+                    <Input
+                      id="bt-take-profit"
+                      type="number"
+                      min="0"
+                      max="500"
+                      step="1"
+                      value={backtestTakeProfit}
+                      onChange={(e) => setBacktestTakeProfit(e.target.value)}
+                      data-testid="input-backtest-take-profit"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <Switch
+                      id="bt-trailing"
+                      checked={backtestUseTrailing}
+                      onCheckedChange={setBacktestUseTrailing}
+                      data-testid="switch-backtest-trailing"
+                    />
+                    <Label htmlFor="bt-trailing" className="cursor-pointer text-xs">
+                      Trailing stop (drop from peak)
+                    </Label>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {backtestResult && (
               <div className="space-y-4 pt-2" data-testid="backtest-results">
                 {/* Verdict */}
@@ -1152,23 +1324,39 @@ export default function TradingBotPage() {
                           <th className="text-right px-3 py-2">Exit</th>
                           <th className="text-right px-3 py-2">P&amp;L</th>
                           <th className="text-right px-3 py-2">Return</th>
+                          <th className="text-left px-3 py-2">Exit Reason</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {backtestResult.picks.map((p) => (
-                          <tr key={p.symbol} className="border-t border-border" data-testid={`backtest-row-${p.symbol}`}>
-                            <td className="px-3 py-2 font-semibold">{p.symbol}</td>
-                            <td className="px-3 py-2 text-right text-muted-foreground">{p.score}</td>
-                            <td className="px-3 py-2 text-right">${p.entryPrice.toFixed(2)}</td>
-                            <td className="px-3 py-2 text-right">${p.exitPrice.toFixed(2)}</td>
-                            <td className={`px-3 py-2 text-right font-semibold ${p.pnl >= 0 ? "text-green-400" : "text-red-400"}`}>
-                              {p.pnl >= 0 ? "+" : ""}${p.pnl.toLocaleString("en-US", { maximumFractionDigits: 2 })}
-                            </td>
-                            <td className={`px-3 py-2 text-right font-semibold ${p.pnlPct >= 0 ? "text-green-400" : "text-red-400"}`}>
-                              {p.pnlPct >= 0 ? "+" : ""}{p.pnlPct.toFixed(2)}%
-                            </td>
-                          </tr>
-                        ))}
+                        {backtestResult.picks.map((p) => {
+                          const reasonLabel: Record<typeof p.exitReason, { text: string; cls: string }> = {
+                            held: { text: "Held to end", cls: "text-muted-foreground" },
+                            stop_loss: { text: "Stop-loss", cls: "text-red-400" },
+                            trailing_stop: { text: "Trailing stop", cls: "text-orange-400" },
+                            take_profit: { text: "Take-profit", cls: "text-green-400" },
+                          };
+                          const r = reasonLabel[p.exitReason];
+                          return (
+                            <tr key={p.symbol} className="border-t border-border" data-testid={`backtest-row-${p.symbol}`}>
+                              <td className="px-3 py-2 font-semibold">{p.symbol}</td>
+                              <td className="px-3 py-2 text-right text-muted-foreground">{p.score}</td>
+                              <td className="px-3 py-2 text-right">${p.entryPrice.toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right">${p.exitPrice.toFixed(2)}</td>
+                              <td className={`px-3 py-2 text-right font-semibold ${p.pnl >= 0 ? "text-green-400" : "text-red-400"}`}>
+                                {p.pnl >= 0 ? "+" : ""}${p.pnl.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                              </td>
+                              <td className={`px-3 py-2 text-right font-semibold ${p.pnlPct >= 0 ? "text-green-400" : "text-red-400"}`}>
+                                {p.pnlPct >= 0 ? "+" : ""}{p.pnlPct.toFixed(2)}%
+                              </td>
+                              <td className={`px-3 py-2 text-xs ${r.cls}`}>
+                                {r.text}
+                                {p.exitReason !== "held" && (
+                                  <span className="text-muted-foreground"> · {p.exitDate}</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

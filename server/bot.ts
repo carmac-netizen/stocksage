@@ -8,6 +8,9 @@ interface BotRuntimeState {
   lastScanAt: Date | null;
   lastScanResult: string | null;
   lastError: string | null;
+  // In-memory peak tracker for trailing stops. Survives within process lifetime.
+  // On restart, peaks reinitialize to current price on the next scan, which is acceptable.
+  positionPeaks: Map<string, number>;
 }
 
 const state: BotRuntimeState = {
@@ -16,6 +19,7 @@ const state: BotRuntimeState = {
   lastScanAt: null,
   lastScanResult: null,
   lastError: null,
+  positionPeaks: new Map(),
 };
 
 export function getRuntimeState() {
@@ -28,6 +32,90 @@ export function getRuntimeState() {
   };
 }
 
+interface ExitDecision {
+  symbol: string;
+  reason: string;
+  score: number | null;
+}
+
+/**
+ * Decide which open positions should be closed this scan based on, in priority:
+ *   1. Stop-loss / trailing-stop hit
+ *   2. Take-profit hit
+ *   3. SELL signal (score below sellThreshold)
+ */
+function decideExits(
+  positions: alpaca.AlpacaPosition[],
+  signals: StockSignal[],
+  config: { stopLossPct: string | null; takeProfitPct: string | null; useTrailingStop: boolean; sellThreshold: number },
+  peaks: Map<string, number>,
+): ExitDecision[] {
+  const stopLossPct = parseFloat(config.stopLossPct ?? "0") || 0;
+  const takeProfitPct = parseFloat(config.takeProfitPct ?? "0") || 0;
+  const signalBySymbol = new Map(signals.map((s) => [s.symbol, s] as const));
+  const exits: ExitDecision[] = [];
+
+  for (const pos of positions) {
+    const symbol = pos.symbol;
+    const entryPrice = parseFloat(pos.avg_entry_price);
+    const currentPrice = parseFloat(pos.current_price);
+    const unrealizedPlpc = parseFloat(pos.unrealized_plpc) * 100; // alpaca returns 0.05 = +5%
+
+    if (!Number.isFinite(currentPrice) || !Number.isFinite(entryPrice) || entryPrice <= 0) continue;
+
+    // Update peak high-water mark
+    const prevPeak = peaks.get(symbol) ?? entryPrice;
+    const newPeak = Math.max(prevPeak, currentPrice);
+    peaks.set(symbol, newPeak);
+
+    // 1. Stop-loss (fixed or trailing)
+    if (stopLossPct > 0) {
+      if (config.useTrailingStop) {
+        const drawdownFromPeak = ((newPeak - currentPrice) / newPeak) * 100;
+        if (drawdownFromPeak >= stopLossPct) {
+          exits.push({
+            symbol,
+            reason: `Trailing stop hit: -${drawdownFromPeak.toFixed(2)}% from peak $${newPeak.toFixed(2)}`,
+            score: signalBySymbol.get(symbol)?.score ?? null,
+          });
+          continue;
+        }
+      } else {
+        if (unrealizedPlpc <= -stopLossPct) {
+          exits.push({
+            symbol,
+            reason: `Stop-loss hit: ${unrealizedPlpc.toFixed(2)}% from entry $${entryPrice.toFixed(2)}`,
+            score: signalBySymbol.get(symbol)?.score ?? null,
+          });
+          continue;
+        }
+      }
+    }
+
+    // 2. Take-profit
+    if (takeProfitPct > 0 && unrealizedPlpc >= takeProfitPct) {
+      exits.push({
+        symbol,
+        reason: `Take-profit hit: +${unrealizedPlpc.toFixed(2)}% from entry $${entryPrice.toFixed(2)}`,
+        score: signalBySymbol.get(symbol)?.score ?? null,
+      });
+      continue;
+    }
+
+    // 3. Signal-based SELL
+    const sig = signalBySymbol.get(symbol);
+    if (sig && sig.signal === "SELL") {
+      exits.push({
+        symbol,
+        reason: `SELL signal (score: ${sig.score}): ${sig.reason}`,
+        score: sig.score,
+      });
+    }
+  }
+
+  return exits;
+}
+
 export async function runScan(): Promise<{ tradesExecuted: number; message: string; signals: StockSignal[] }> {
   const config = await storage.getBotConfig();
 
@@ -37,7 +125,6 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     return { tradesExecuted: 0, message: msg, signals: [] };
   }
 
-  // Pull market data + portfolio
   const [clock, account, positions, stocksList, activities] = await Promise.all([
     alpaca.getClock(config.paper),
     alpaca.getAccount(config.paper),
@@ -57,43 +144,56 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     return { tradesExecuted: 0, message: msg, signals };
   }
 
+  // Forget peaks for symbols we no longer hold (positions closed externally)
+  const heldSymbols = new Set(positions.map((p) => p.symbol));
+  for (const sym of Array.from(state.positionPeaks.keys())) {
+    if (!heldSymbols.has(sym)) state.positionPeaks.delete(sym);
+  }
+
   const equity = parseFloat(account.equity);
   const buyingPower = parseFloat(account.buying_power);
   const maxPosPct = parseFloat(String(config.maxPositionPct));
   const maxPositionValue = equity * (maxPosPct / 100);
-  const positionSymbols = new Set(positions.map((p) => p.symbol));
 
   let trades = 0;
   const errors: string[] = [];
 
-  // SELL: liquidate positions with SELL signal
-  for (const sig of signals) {
-    if (sig.signal !== "SELL") continue;
-    if (!positionSymbols.has(sig.symbol)) continue;
+  // EXITS — combined stop-loss / take-profit / trailing-stop / SELL signal
+  const exits = decideExits(positions, signals, {
+    stopLossPct: config.stopLossPct,
+    takeProfitPct: config.takeProfitPct,
+    useTrailingStop: config.useTrailingStop,
+    sellThreshold: config.sellThreshold,
+  }, state.positionPeaks);
+
+  for (const exit of exits) {
     try {
-      const order = await alpaca.closePosition(config.paper, sig.symbol);
+      const order = await alpaca.closePosition(config.paper, exit.symbol);
       await storage.createBotTrade({
-        symbol: sig.symbol,
+        symbol: exit.symbol,
         side: "sell",
         qty: order.qty,
         price: order.filled_avg_price,
         orderType: "market",
         status: order.status,
         alpacaOrderId: order.id,
-        reason: `SELL signal (score: ${sig.score}): ${sig.reason}`,
-        score: sig.score,
+        reason: exit.reason,
+        score: exit.score,
         paper: config.paper,
       });
+      state.positionPeaks.delete(exit.symbol);
       trades++;
     } catch (err: any) {
-      errors.push(`Sell ${sig.symbol}: ${err.message}`);
+      errors.push(`Exit ${exit.symbol}: ${err.message}`);
     }
   }
 
   // BUY: take new positions for BUY signals up to max position cap
-  const heldCount = positions.length;
+  // Recompute held set (some may have just exited)
+  const stillHeld = new Set(positions.map((p) => p.symbol).filter((s) => !exits.find((e) => e.symbol === s)));
+  const heldCount = stillHeld.size;
   let availableSlots = Math.max(0, config.maxPositions - heldCount);
-  const buyCandidates = signals.filter((s) => s.signal === "BUY" && !positionSymbols.has(s.symbol));
+  const buyCandidates = signals.filter((s) => s.signal === "BUY" && !stillHeld.has(s.symbol));
 
   for (const sig of buyCandidates) {
     if (availableSlots <= 0) break;
@@ -124,6 +224,8 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
         score: sig.score,
         paper: config.paper,
       });
+      // Initialize peak at entry price
+      state.positionPeaks.set(sig.symbol, price);
       trades++;
       availableSlots--;
     } catch (err: any) {
@@ -147,7 +249,6 @@ export async function startBot(): Promise<void> {
   state.running = true;
   state.lastError = null;
 
-  // Run immediately, then on interval
   runScan().catch((err) => { state.lastError = err.message; });
 
   const intervalMs = Math.max(1, config.scanIntervalMins) * 60 * 1000;

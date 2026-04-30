@@ -208,6 +208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allowed = [
         "enabled", "paper", "maxPositions", "maxPositionPct",
         "buyThreshold", "sellThreshold", "scanIntervalMins",
+        "stopLossPct", "takeProfitPct", "useTrailingStop",
       ] as const;
       const patch: Record<string, any> = {};
       for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
@@ -302,7 +303,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const buyThreshold = req.body?.buyThreshold !== undefined
         ? Math.max(0, Math.min(100, parseInt(req.body.buyThreshold)))
         : undefined;
-      const result = await runBacktest(days, buyThreshold);
+      const applyRiskRules = req.body?.applyRiskRules === true;
+      const stopLossPct = req.body?.stopLossPct !== undefined
+        ? Math.max(0, Math.min(50, parseFloat(req.body.stopLossPct)))
+        : undefined;
+      const takeProfitPct = req.body?.takeProfitPct !== undefined
+        ? Math.max(0, Math.min(500, parseFloat(req.body.takeProfitPct)))
+        : undefined;
+      const useTrailingStop = req.body?.useTrailingStop === true;
+      const result = await runBacktest(days, buyThreshold, {
+        applyRiskRules,
+        stopLossPct,
+        takeProfitPct,
+        useTrailingStop,
+      });
       res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Backtest failed" });
