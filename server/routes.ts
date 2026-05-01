@@ -169,10 +169,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/holdings/investor/:investorId", async (req, res) => {
     try {
-      const holdings = await storage.getHoldingsByInvestor(req.params.investorId);
-      res.json(holdings);
+      const holdingsList = await storage.getHoldingsByInvestor(req.params.investorId);
+      res.json(holdingsList);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch investor holdings" });
+    }
+  });
+
+  // Enriched holdings: joins holdings → stocks → live prices for investor detail page
+  app.get("/api/investors/:id/holdings", async (req, res) => {
+    try {
+      const investor = await storage.getInvestor(req.params.id);
+      if (!investor) return res.status(404).json({ message: "Investor not found" });
+
+      const holdingsList = await storage.getHoldingsByInvestor(req.params.id);
+      const activities = await storage.getRecentActivitiesByInvestor(req.params.id);
+
+      // Join each holding with its stock
+      const enriched = await Promise.all(
+        holdingsList.map(async (h) => {
+          const stock = await storage.getStock(h.stockId);
+          return stock ? { ...h, stock } : null;
+        })
+      );
+      const validHoldings = enriched.filter(Boolean) as Array<{ stock: Awaited<ReturnType<typeof storage.getStock>> & {} } & typeof holdingsList[0]>;
+
+      // Overlay live prices
+      const symbols = validHoldings.map((h) => h.stock!.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+
+      const result = validHoldings.map((h) => ({
+        ...h,
+        stock: {
+          ...h.stock!,
+          price: livePrices[h.stock!.symbol] !== undefined ? String(livePrices[h.stock!.symbol]) : h.stock!.price,
+        },
+      }));
+
+      res.json({ investor, holdings: result, activities });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch investor holdings" });
     }
   });
 
