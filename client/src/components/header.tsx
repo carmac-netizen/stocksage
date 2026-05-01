@@ -1,7 +1,16 @@
-import { TrendingUp, Menu } from "lucide-react";
+import { TrendingUp, Menu, LogIn, LogOut } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/use-auth";
 
 const navItems = [
   { href: "/", label: "Dashboard" },
@@ -13,6 +22,12 @@ const navItems = [
 
 export default function Header() {
   const [location] = useLocation();
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  const initials = [user?.firstName, user?.lastName]
+    .filter(Boolean)
+    .map((n) => n![0].toUpperCase())
+    .join("") || (user?.email?.[0]?.toUpperCase() ?? "?");
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md">
@@ -50,6 +65,47 @@ export default function Header() {
               Get Premium
             </Button>
 
+            {!isLoading && (
+              isAuthenticated && user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50">
+                      <Avatar className="h-8 w-8 border border-border">
+                        <AvatarImage src={user.profileImageUrl ?? undefined} alt={user.firstName ?? "User"} />
+                        <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52 bg-card border-border">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {[user.firstName, user.lastName].filter(Boolean).join(" ") || "Replit User"}
+                      </p>
+                      {user.email && (
+                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      )}
+                    </div>
+                    <DropdownMenuSeparator className="bg-border" />
+                    <DropdownMenuItem asChild>
+                      <a href="/api/logout" className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                        <LogOut className="h-4 w-4" />
+                        Sign out
+                      </a>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-2">
+                  <a href="/api/login">
+                    <LogIn className="h-4 w-4" />
+                    Sign in
+                  </a>
+                </Button>
+              )
+            )}
+
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden text-muted-foreground hover:text-foreground">
@@ -72,6 +128,19 @@ export default function Header() {
                       {item.label}
                     </Link>
                   ))}
+                  <div className="pt-4 border-t border-border">
+                    {isAuthenticated ? (
+                      <a href="/api/logout" className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-lg">
+                        <LogOut className="h-5 w-5" />
+                        Sign out
+                      </a>
+                    ) : (
+                      <a href="/api/login" className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-lg">
+                        <LogIn className="h-5 w-5" />
+                        Sign in
+                      </a>
+                    )}
+                  </div>
                 </nav>
               </SheetContent>
             </Sheet>

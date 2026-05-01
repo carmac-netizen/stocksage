@@ -6,8 +6,11 @@ import { generateSignals } from "./trading-strategy";
 import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
 import { runBacktest } from "./backtest";
 import { getRefreshStatus, runRefreshNow } from "./data-refresh";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  await setupAuth(app);
+  registerAuthRoutes(app);
   // Investors endpoints
   app.get("/api/investors", async (_req, res) => {
     try {
