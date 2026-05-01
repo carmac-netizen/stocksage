@@ -33,6 +33,8 @@ interface BotConfig {
   takeProfitPct: string;
   useTrailingStop: boolean;
   maxDailyLossUsd: string;
+  orderSizeMode: "pct" | "dollars";
+  orderSizeUsd: string;
   lastScanAt: string | null;
 }
 
@@ -282,6 +284,8 @@ export default function TradingBotPage() {
         takeProfitPct: status.config.takeProfitPct,
         useTrailingStop: status.config.useTrailingStop,
         maxDailyLossUsd: status.config.maxDailyLossUsd,
+        orderSizeMode: status.config.orderSizeMode ?? "pct",
+        orderSizeUsd: status.config.orderSizeUsd ?? "500",
       });
     }
   }, [status?.config]);
@@ -881,23 +885,74 @@ export default function TradingBotPage() {
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="maxPositionPct">Max position size (% of equity)</Label>
-                <Input
-                  id="maxPositionPct"
-                  type="number"
-                  min={0.1}
-                  max={100}
-                  step={0.1}
-                  value={form.maxPositionPct ?? ""}
-                  onChange={(e) =>
-                    setForm({ ...form, maxPositionPct: e.target.value })
-                  }
-                  data-testid="input-max-position-pct"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Each new buy will be capped at this % of total equity
-                </p>
+              <div className="space-y-2 md:col-span-2">
+                <Label>Order size per trade</Label>
+                {/* Mode toggle */}
+                <div className="flex rounded-lg border border-border overflow-hidden w-fit text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, orderSizeMode: "pct" })}
+                    className={`px-4 py-1.5 transition-colors ${
+                      form.orderSizeMode !== "dollars"
+                        ? "bg-primary text-primary-foreground font-medium"
+                        : "bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    % of Equity
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, orderSizeMode: "dollars" })}
+                    className={`px-4 py-1.5 transition-colors ${
+                      form.orderSizeMode === "dollars"
+                        ? "bg-primary text-primary-foreground font-medium"
+                        : "bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    Fixed $ (fractional shares)
+                  </button>
+                </div>
+
+                {form.orderSizeMode === "dollars" ? (
+                  <>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                      <Input
+                        id="orderSizeUsd"
+                        type="number"
+                        min={1}
+                        step={50}
+                        value={form.orderSizeUsd ?? ""}
+                        onChange={(e) => setForm({ ...form, orderSizeUsd: e.target.value })}
+                        className="pl-7"
+                        data-testid="input-order-size-usd"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Spends exactly this dollar amount per buy using Alpaca's fractional share support. Great for consistent position sizing regardless of share price.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="relative">
+                      <Input
+                        id="maxPositionPct"
+                        type="number"
+                        min={0.1}
+                        max={100}
+                        step={0.1}
+                        value={form.maxPositionPct ?? ""}
+                        onChange={(e) => setForm({ ...form, maxPositionPct: e.target.value })}
+                        className="pr-8"
+                        data-testid="input-max-position-pct"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Each new buy is capped at this % of total account equity. Uses whole shares only — the bot skips if it can't afford at least 1 share.
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="space-y-2">

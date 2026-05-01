@@ -154,6 +154,8 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
   const buyingPower = parseFloat(account.buying_power);
   const maxPosPct = parseFloat(String(config.maxPositionPct));
   const maxPositionValue = equity * (maxPosPct / 100);
+  const useDollarSizing = config.orderSizeMode === "dollars";
+  const orderSizeUsd = parseFloat(String(config.orderSizeUsd ?? "500"));
 
   // Hard-stop if the account itself is blocked
   if (account.account_blocked || account.trading_blocked) {
@@ -221,22 +223,41 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     const price = parseFloat(sig.price);
     if (!Number.isFinite(price) || price <= 0) continue;
 
-    const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
-    const qty = Math.floor(orderValue / price);
-    if (qty < 1) continue;
-
     try {
-      const order = await alpaca.placeOrder(config.paper, {
-        symbol: sig.symbol,
-        qty: String(qty),
-        side: "buy",
-        type: "market",
-        time_in_force: "day",
-      });
+      let orderQtyLabel: string;
+      let order;
+
+      if (useDollarSizing) {
+        // Dollar/notional mode: Alpaca handles fractional shares automatically
+        const notional = Math.min(orderSizeUsd, buyingPower * 0.95);
+        if (notional < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
+        orderQtyLabel = `$${notional.toFixed(2)} notional`;
+        order = await alpaca.placeOrder(config.paper, {
+          symbol: sig.symbol,
+          notional: notional.toFixed(2),
+          side: "buy",
+          type: "market",
+          time_in_force: "day",
+        });
+      } else {
+        // Percent-of-equity mode: whole shares only
+        const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
+        const qty = Math.floor(orderValue / price);
+        if (qty < 1) { errors.push(`Buy ${sig.symbol}: order value $${orderValue.toFixed(2)} too small for 1 share at $${price.toFixed(2)}`); continue; }
+        orderQtyLabel = String(qty);
+        order = await alpaca.placeOrder(config.paper, {
+          symbol: sig.symbol,
+          qty: String(qty),
+          side: "buy",
+          type: "market",
+          time_in_force: "day",
+        });
+      }
+
       await storage.createBotTrade({
         symbol: sig.symbol,
         side: "buy",
-        qty: String(qty),
+        qty: orderQtyLabel,
         price: order.filled_avg_price,
         orderType: "market",
         status: order.status,
@@ -245,7 +266,7 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
         score: sig.score,
         paper: config.paper,
       });
-      // Initialize peak at entry price
+      // Initialize trailing stop peak at entry price
       state.positionPeaks.set(sig.symbol, price);
       trades++;
       availableSlots--;

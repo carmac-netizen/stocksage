@@ -76,6 +76,9 @@ export const botConfig = pgTable("bot_config", {
   useTrailingStop: boolean("use_trailing_stop").notNull().default(false),
   // Daily loss limit in USD. Bot halts new buys if today's account equity loss exceeds this. 0 = disabled.
   maxDailyLossUsd: decimal("max_daily_loss_usd", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  // Order sizing: "pct" = % of equity (whole shares), "dollars" = fixed $ notional (fractional shares allowed)
+  orderSizeMode: varchar("order_size_mode", { length: 10 }).notNull().default("pct"),
+  orderSizeUsd: decimal("order_size_usd", { precision: 10, scale: 2 }).notNull().default("500.00"),
   lastScanAt: timestamp("last_scan_at"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });

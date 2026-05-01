@@ -110,10 +110,11 @@ export async function getClock(paper: boolean): Promise<AlpacaClock> {
   return alpacaFetch(paper, "/v2/clock");
 }
 
-export async function placeOrder(
-  paper: boolean,
-  order: { symbol: string; qty: string; side: "buy" | "sell"; type: "market"; time_in_force: "day" }
-): Promise<AlpacaOrder> {
+export type OrderRequest =
+  | { symbol: string; qty: string; notional?: never; side: "buy" | "sell"; type: "market"; time_in_force: "day" }
+  | { symbol: string; notional: string; qty?: never; side: "buy" | "sell"; type: "market"; time_in_force: "day" };
+
+export async function placeOrder(paper: boolean, order: OrderRequest): Promise<AlpacaOrder> {
   return alpacaFetch(paper, "/v2/orders", { method: "POST", body: JSON.stringify(order) });
 }
 
