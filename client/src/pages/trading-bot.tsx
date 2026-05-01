@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
-  Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, XCircle,
+  Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, CheckCircle, XCircle,
   Clock, DollarSign, LineChart, Trophy, AlertCircle, Database, OctagonX,
 } from "lucide-react";
 import {
@@ -115,6 +115,7 @@ interface RefreshStatus {
   nextScheduledRefresh: string | null;
   intervalDays: number;
   dataSourceConfigured: boolean;
+  trackedInvestors: number;
 }
 
 interface BacktestResult {
@@ -1200,9 +1201,16 @@ export default function TradingBotPage() {
             <CardTitle className="flex items-center gap-2">
               <Database className="h-5 w-5 text-primary" />
               Investor Data Refresh
+              {refreshStatus?.dataSourceConfigured && (
+                <span className="ml-auto text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-400 border border-emerald-800/40">
+                  SEC EDGAR live
+                </span>
+              )}
             </CardTitle>
             <CardDescription>
-              Schedules a monthly refresh of investor holdings so the strategy can adapt as legends update their positions. Without this, the bot keeps recommending the same stocks forever.
+              Pulls real quarterly 13F filings from SEC EDGAR for{" "}
+              {refreshStatus?.trackedInvestors ?? Object.keys({}).length} tracked investors.
+              Detects new positions, closed positions, and updates AUM — keeping the bot's signals aligned with what the legends are actually holding.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -1213,7 +1221,7 @@ export default function TradingBotPage() {
                   {refreshStatus?.lastRefreshAt ? fmtTime(refreshStatus.lastRefreshAt) : "Never"}
                 </div>
                 {refreshStatus?.lastRefreshResult && (
-                  <div className="text-xs text-muted-foreground mt-1">{refreshStatus.lastRefreshResult}</div>
+                  <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{refreshStatus.lastRefreshResult}</div>
                 )}
               </div>
               <div className="bg-muted/30 rounded-lg p-3 border border-border">
@@ -1222,7 +1230,7 @@ export default function TradingBotPage() {
                   {refreshStatus?.nextScheduledRefresh ? fmtTime(refreshStatus.nextScheduledRefresh) : "—"}
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  Every {refreshStatus?.intervalDays ?? 30} days
+                  Every {refreshStatus?.intervalDays ?? 45} days (13F filing cycle)
                 </div>
               </div>
               <div className="flex items-end">
@@ -1236,7 +1244,7 @@ export default function TradingBotPage() {
                   {triggerRefresh.isPending || refreshStatus?.isRunning ? (
                     <>
                       <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                      Refreshing…
+                      Fetching 13Fs…
                     </>
                   ) : (
                     <>
@@ -1248,19 +1256,29 @@ export default function TradingBotPage() {
               </div>
             </div>
 
-            {!refreshStatus?.dataSourceConfigured && (
-              <div className="bg-yellow-950/30 border border-yellow-900/50 rounded-lg p-3">
+            {refreshStatus?.dataSourceConfigured && (
+              <div className="bg-emerald-950/20 border border-emerald-900/30 rounded-lg p-3">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-4 w-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                   <div className="text-xs text-muted-foreground">
-                    <span className="text-yellow-200 font-semibold">Data source not yet configured.</span>{" "}
-                    The scheduler is running, but the refresh hook is currently a no-op. To make this functional you need a 13F data feed:
-                    <ul className="list-disc pl-5 mt-2 space-y-0.5">
-                      <li><span className="text-foreground">SEC EDGAR</span> — free, but requires parsing 13F-HR XML information tables</li>
-                      <li><span className="text-foreground">Whalewisdom / FinTel</span> — paid APIs, turnkey but $$$</li>
-                      <li><span className="text-foreground">Manual quarterly updates</span> — after each 13F filing window</li>
-                    </ul>
-                    Wire any of these into <code className="text-foreground bg-muted px-1 rounded">refreshInvestorHoldings()</code> in <code className="text-foreground bg-muted px-1 rounded">server/data-refresh.ts</code> and flip the <code className="text-foreground bg-muted px-1 rounded">dataSourceConfigured</code> flag.
+                    <span className="text-emerald-300 font-semibold">SEC EDGAR connected.</span>{" "}
+                    Fetches 13F-HR filings directly from{" "}
+                    <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&type=13F-HR" target="_blank" rel="noopener noreferrer" className="underline text-emerald-300/80 hover:text-emerald-200">
+                      sec.gov
+                    </a>{" "}
+                    for {refreshStatus.trackedInvestors} legendary investors. Parses holdings XML, aggregates sub-advisor positions, maps to tickers, diffs old vs new positions, and logs BUY/SELL activity events automatically.
+                    13F filings are due within 45 days of each quarter-end (Mar/Jun/Sep/Dec), so data may be up to 45 days behind actual positions.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {refreshStatus?.lastError && (
+              <div className="bg-red-950/20 border border-red-900/30 rounded-lg p-3">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+                  <div className="text-xs text-red-300/80">
+                    <span className="font-semibold">Last run error:</span> {refreshStatus.lastError}
                   </div>
                 </div>
               </div>

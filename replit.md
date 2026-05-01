@@ -154,6 +154,18 @@ The application uses six main tables:
 - ✅ UI: "Risk controls" subsection in Strategy Settings (stop-loss %, take-profit %, trailing toggle); "Apply stop-loss" panel in Backtest section for A/B testing before saving to live bot
 - ✅ Per-pick table now shows colored Exit Reason column with exit date
 
+### May 1, 2026 - SEC EDGAR Live 13F Data Integration
+- ✅ **Real quarterly holdings data**: `server/data-refresh.ts` now fetches live 13F-HR filings from SEC EDGAR for all 13 tracked investors (no paid APIs required)
+- ✅ **CUSIP → ticker mapping**: Built-in lookup table covers ~130 large-cap stocks (S&P 500 constituents). Remaining positions get sector-inferred from company name
+- ✅ **Namespace-aware XML parser**: Handles both plain `<infoTable>` and prefixed `<ns1:infoTable>` XML formats used by different filers
+- ✅ **Auto unit detection**: Detects whether value field is in dollars (Berkshire, Citadel style) or thousands (Duquesne, Renaissance style) using median(value/shares) heuristic
+- ✅ **Corrected CIKs**: Citadel (1423053), Paulson (1035674), Duquesne Family Office (1536411), Bridgewater (1350694)
+- ✅ **AUM auto-update**: Sums full portfolio value from 13F data and formats in M/B/T
+- ✅ **Activity diffing**: Generates BUY/SELL recentActivities entries by diffing old vs new holdings
+- ✅ **Live investor data** (as of Feb 2026 filings): Buffett $274B/42 holdings, Vanguard $6.9T/4329 holdings, Citadel $666B/6510 holdings, Renaissance $64.5B/3185 holdings, Bridgewater $27.4B/1040 holdings
+- ✅ **Refresh UI**: "SEC EDGAR live" badge + 13F description + error banner on `/trading-bot` page
+- ✅ **Storage additions**: `deleteHoldingsByInvestor`, `updateInvestor`, `upsertStock` methods added to `DatabaseStorage`
+
 ### April 30, 2026 - Algorithmic Trading Bot + Backtester
 - ✅ **Trading bot live**: `server/alpaca.ts` (paper/live REST wrapper), `server/trading-strategy.ts` (0–100 scoring), `server/bot.ts` (controller w/ scheduling), `bot_trades` + `bot_config` tables
 - ✅ **Scoring formula**: consensus (0–30) + investor rarity (0–25) + recent activity (-15..+20) + geopolitical opportunity (0/20) + price momentum (0/5). BUY ≥ 60, SELL ≤ 25 by default

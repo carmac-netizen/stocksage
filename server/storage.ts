@@ -48,6 +48,13 @@ export interface IStorage {
   getHoldingsByInvestor(investorId: string): Promise<Holding[]>;
   getHoldingsByStock(stockId: string): Promise<Holding[]>;
   createHolding(insertHolding: InsertHolding): Promise<Holding>;
+  deleteHoldingsByInvestor(investorId: string): Promise<void>;
+
+  // Investor update
+  updateInvestor(id: string, updates: Partial<Pick<Investor, 'aum' | 'holdingsCount' | 'topSector'>>): Promise<void>;
+
+  // Upsert stock (get-or-create by symbol)
+  upsertStock(symbol: string, name: string, sector: string): Promise<Stock>;
 
   // Recent activities operations
   getRecentActivities(): Promise<RecentActivity[]>;
@@ -162,6 +169,30 @@ export class DatabaseStorage implements IStorage {
       .values(insertHolding)
       .returning();
     return holding;
+  }
+
+  async deleteHoldingsByInvestor(investorId: string): Promise<void> {
+    await db.delete(holdings).where(eq(holdings.investorId, investorId));
+  }
+
+  async updateInvestor(id: string, updates: Partial<Pick<Investor, 'aum' | 'holdingsCount' | 'topSector'>>): Promise<void> {
+    await db.update(investors).set(updates).where(eq(investors.id, id));
+  }
+
+  async upsertStock(symbol: string, name: string, sector: string): Promise<Stock> {
+    const existing = await db.select().from(stocks).where(eq(stocks.symbol, symbol));
+    if (existing.length > 0) return existing[0];
+    const [created] = await db.insert(stocks).values({
+      id: symbol.toLowerCase() + "-sec",
+      symbol,
+      name,
+      sector,
+      price: "0.00",
+      change: "0.00%",
+      isPositive: true,
+      consensus: "Hold",
+    }).returning();
+    return created;
   }
 
   async getRecentActivities(): Promise<RecentActivity[]> {
