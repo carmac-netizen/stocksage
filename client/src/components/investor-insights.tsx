@@ -124,7 +124,7 @@ export default function InvestorInsights() {
         <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-400" />
         <span>
           <strong className="text-blue-200">Data notice:</strong> Portfolio holdings shown are sourced from publicly available SEC 13F filings, updated quarterly (up to 45 days behind current positions).
-          CE Tendies is <strong className="text-blue-200">not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
+          StockSage is <strong className="text-blue-200">not affiliated with</strong> BlackRock, Vanguard, State Street, or any individual investor featured below.
           All references are for informational purposes only and do not constitute investment advice.
         </span>
       </div>

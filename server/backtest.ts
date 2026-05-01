@@ -347,7 +347,7 @@ export async function runBacktest(
     notes.push(`${dates.length} trading days is a short window. Real strategy validation needs 6–12+ months of data to filter out noise.`);
   }
   notes.push(
-    `Investor holdings data in CE Tendies is a static snapshot. The backtest assumes the strategy's current picks would have been chosen throughout this window. Live results will differ as investor activity changes.`,
+    `Investor holdings data in StockSage is a static snapshot. The backtest assumes the strategy's current picks would have been chosen throughout this window. Live results will differ as investor activity changes.`,
   );
   notes.push(
     `Free Alpaca data uses the IEX feed (a subset of total US volume). Prices are accurate but may differ marginally from full-market SIP feeds.`,

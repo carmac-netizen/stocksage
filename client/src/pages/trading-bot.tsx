@@ -379,7 +379,7 @@ export default function TradingBotPage() {
             <div>
               <h1 className="text-3xl font-bold tracking-tight">Trading Bot</h1>
               <p className="text-sm text-muted-foreground">
-                Algorithmic trading powered by CE Tendies investor intelligence
+                Algorithmic trading powered by StockSage investor intelligence
               </p>
             </div>
           </div>
@@ -1388,7 +1388,7 @@ export default function TradingBotPage() {
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
             <p>
-              Each tracked stock receives a score from 0 to 100 based on five CE Tendies signals:
+              Each tracked stock receives a score from 0 to 100 based on five StockSage signals:
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>

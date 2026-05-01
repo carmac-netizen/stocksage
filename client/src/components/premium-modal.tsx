@@ -46,7 +46,7 @@ export default function PremiumModal() {
               <Crown className="h-6 w-6 text-black" />
             </div>
             <div>
-              <DialogTitle className="text-2xl font-bold text-white">CE Tendies Premium</DialogTitle>
+              <DialogTitle className="text-2xl font-bold text-white">StockSage Premium</DialogTitle>
               <p className="text-blue-300 text-sm">Unlock the full research toolkit</p>
             </div>
           </div>

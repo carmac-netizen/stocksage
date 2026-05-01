@@ -1,6 +1,6 @@
 // Monthly investor-holdings refresh scheduler.
 //
-// HONEST NOTE: This is wiring without a live data source. The current CE Tendies
+// HONEST NOTE: This is wiring without a live data source. The current StockSage
 // investor holdings are a hand-seeded snapshot. To make the strategy *truly*
 // adapt over time you need a real 13F data feed. Options:
 //   1. SEC EDGAR (free, but requires parsing 13F-HR XML information tables)

@@ -1,4 +1,4 @@
-# Replit.md - CE Tendies
+# Replit.md - StockSage
 
 ## Overview
 
@@ -50,7 +50,7 @@ The application uses six main tables:
 - `/api/stocks/trending` - Trending stocks with investor data
 - `/api/bot/status` - Bot runtime state + Alpaca account/clock snapshot
 - `/api/bot/config` (GET, PUT) - Read or update bot configuration
-- `/api/bot/signals` - Live BUY/SELL/HOLD signals computed from CE Tendies data
+- `/api/bot/signals` - Live BUY/SELL/HOLD signals computed from StockSage data
 - `/api/bot/positions` - Current Alpaca positions
 - `/api/bot/orders` - Recent Alpaca orders
 - `/api/bot/trades` - Bot-initiated trades persisted in DB
@@ -65,7 +65,7 @@ The application uses six main tables:
 
 ### Trading Bot Architecture
 - **`server/alpaca.ts`** — Lightweight REST client wrapping Alpaca's `/v2/account`, `/v2/positions`, `/v2/orders`, `/v2/clock`, `/v2/positions/:symbol` endpoints. Switches between `https://paper-api.alpaca.markets` and `https://api.alpaca.markets` based on the `paper` config flag.
-- **`server/trading-strategy.ts`** — Pure scoring engine that converts CE Tendies data (consensus rating, investor count/rarity, recent activity, geopolitical opportunity list, price momentum) into a 0–100 score and a BUY/SELL/HOLD signal.
+- **`server/trading-strategy.ts`** — Pure scoring engine that converts StockSage data (consensus rating, investor count/rarity, recent activity, geopolitical opportunity list, price momentum) into a 0–100 score and a BUY/SELL/HOLD signal.
 - **`server/bot.ts`** — Bot controller. Holds in-memory runtime state, schedules `runScan()` on an interval, executes orders through the Alpaca client during market hours, and writes every trade to `bot_trades`. Auto-resumes on server boot if `bot_config.enabled` is true.
 - **Environment secrets:** `ALPACA_API_KEY` and `ALPACA_API_SECRET`. Free paper-trading keys are available from alpaca.markets.
 

@@ -24,7 +24,7 @@ export default function Header() {
                 <div className="w-8 h-8 bg-primary/20 border border-primary/40 rounded-lg flex items-center justify-center group-hover:bg-primary/30 transition-colors">
                   <TrendingUp className="h-5 w-5 text-primary" />
                 </div>
-                <span className="text-xl font-bold text-foreground tracking-tight">CE Tendies</span>
+                <span className="text-xl font-bold text-foreground tracking-tight">StockSage</span>
               </div>
             </Link>
           </div>

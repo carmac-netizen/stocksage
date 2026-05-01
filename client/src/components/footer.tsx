@@ -14,7 +14,7 @@ export default function Footer() {
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <TrendingUp className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-xl font-bold">CE Tendies</span>
+                <span className="text-xl font-bold">StockSage</span>
               </div>
             </Link>
             <p className="text-muted-foreground mb-6 max-w-md text-sm leading-relaxed">
@@ -25,7 +25,7 @@ export default function Footer() {
                 href="https://x.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Follow CE Tendies on X"
+                aria-label="Follow StockSage on X"
                 className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiX className="h-4 w-4" />
@@ -34,7 +34,7 @@ export default function Footer() {
                 href="https://linkedin.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="CE Tendies on LinkedIn"
+                aria-label="StockSage on LinkedIn"
                 className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiLinkedin className="h-4 w-4" />
@@ -43,7 +43,7 @@ export default function Footer() {
                 href="https://github.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="CE Tendies on GitHub"
+                aria-label="StockSage on GitHub"
                 className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
               >
                 <SiGithub className="h-4 w-4" />
@@ -78,7 +78,7 @@ export default function Footer() {
             <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-foreground/70">Legal</h4>
             <ul className="space-y-2.5 text-muted-foreground text-sm">
               <li className="text-muted-foreground/70 text-xs leading-relaxed">
-                CE Tendies is an independent research platform. All data sourced from public SEC filings.
+                StockSage is an independent research platform. All data sourced from public SEC filings.
               </li>
               <li className="pt-2">
                 <span className="text-muted-foreground/70 text-xs">
@@ -109,7 +109,7 @@ export default function Footer() {
               <div>
                 <p className="text-foreground/80 text-xs font-semibold uppercase tracking-wide mb-1">No Affiliation</p>
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  CE Tendies is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names are used for factual, informational purposes only.
+                  StockSage is not affiliated with, endorsed by, or associated with BlackRock, Vanguard, State Street, or any individual investor featured on this platform. All names are used for factual, informational purposes only.
                 </p>
               </div>
             </div>
@@ -120,7 +120,7 @@ export default function Footer() {
               <div>
                 <p className="text-foreground/80 text-xs font-semibold uppercase tracking-wide mb-1">Not Investment Advice</p>
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  All content on CE Tendies is provided for informational and educational purposes only. Nothing on this platform constitutes financial, investment, legal, or tax advice. Always consult a qualified financial advisor before making investment decisions.
+                  All content on StockSage is provided for informational and educational purposes only. Nothing on this platform constitutes financial, investment, legal, or tax advice. Always consult a qualified financial advisor before making investment decisions.
                 </p>
               </div>
             </div>
@@ -128,7 +128,7 @@ export default function Footer() {
 
           <div className="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-border">
             <p className="text-muted-foreground/60 text-xs">
-              © {new Date().getFullYear()} CE Tendies. All rights reserved.
+              © {new Date().getFullYear()} StockSage. All rights reserved.
             </p>
             <p className="text-muted-foreground/60 text-xs mt-2 md:mt-0">
               Holdings data sourced from SEC EDGAR public filings · Not affiliated with any featured firm or individual
