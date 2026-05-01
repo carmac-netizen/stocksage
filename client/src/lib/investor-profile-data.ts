@@ -19,11 +19,11 @@ export interface InvestorLevel {
 }
 
 export const LEVELS: InvestorLevel[] = [
-  { level: 1, title: "Market Rookie",     emoji: "🌱", minXP: 0,    maxXP: 199,  color: "text-slate-600",   bgColor: "bg-slate-100",  borderColor: "border-slate-300" },
-  { level: 2, title: "Stock Scout",       emoji: "🔍", minXP: 200,  maxXP: 499,  color: "text-blue-700",    bgColor: "bg-blue-50",    borderColor: "border-blue-300" },
-  { level: 3, title: "Portfolio Analyst", emoji: "📊", minXP: 500,  maxXP: 999,  color: "text-violet-700",  bgColor: "bg-violet-50",  borderColor: "border-violet-300" },
-  { level: 4, title: "Fund Manager",      emoji: "💼", minXP: 1000, maxXP: 1999, color: "text-amber-700",   bgColor: "bg-amber-50",   borderColor: "border-amber-300" },
-  { level: 5, title: "Market Legend",     emoji: "🏆", minXP: 2000, maxXP: 9999, color: "text-emerald-700", bgColor: "bg-emerald-50", borderColor: "border-emerald-300" },
+  { level: 1, title: "Market Rookie",     emoji: "🌱", minXP: 0,    maxXP: 199,  color: "text-slate-300",   bgColor: "bg-slate-800/40",   borderColor: "border-slate-600" },
+  { level: 2, title: "Stock Scout",       emoji: "🔍", minXP: 200,  maxXP: 499,  color: "text-blue-300",    bgColor: "bg-blue-950/40",    borderColor: "border-blue-700" },
+  { level: 3, title: "Portfolio Analyst", emoji: "📊", minXP: 500,  maxXP: 999,  color: "text-violet-300",  bgColor: "bg-violet-950/40",  borderColor: "border-violet-700" },
+  { level: 4, title: "Fund Manager",      emoji: "💼", minXP: 1000, maxXP: 1999, color: "text-amber-300",   bgColor: "bg-amber-950/40",   borderColor: "border-amber-700" },
+  { level: 5, title: "Market Legend",     emoji: "🏆", minXP: 2000, maxXP: 9999, color: "text-emerald-300", bgColor: "bg-emerald-950/40", borderColor: "border-emerald-700" },
 ];
 
 export const ALL_ACHIEVEMENTS: Achievement[] = [

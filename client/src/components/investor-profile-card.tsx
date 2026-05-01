@@ -84,7 +84,7 @@ export default function InvestorProfileCard() {
                   {totalXP.toLocaleString()} XP
                 </Badge>
                 {isPremium && (
-                  <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-xs gap-1">
+                  <Badge className="bg-amber-950/50 text-amber-300 border-amber-700 text-xs gap-1">
                     <Crown className="h-3 w-3" /> Premium
                   </Badge>
                 )}
