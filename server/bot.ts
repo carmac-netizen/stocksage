@@ -280,7 +280,106 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
   state.lastError = errors.length ? errors.join(" | ") : null;
   await storage.upsertBotConfig({ lastScanAt: state.lastScanAt });
 
+  // Auto-invest new deposits (live only — paper accounts don't receive real cash)
+  if (config.autoInvestDeposits && !config.paper) {
+    try {
+      const depositTrades = await investDeposits(config, signals, buyingPower);
+      if (depositTrades > 0) {
+        trades += depositTrades;
+        state.lastScanResult = `${trades} trade(s) executed (incl. ${depositTrades} deposit auto-invest)${errors.length ? ` · ${errors.length} error(s)` : ""}`;
+      }
+    } catch (err: any) {
+      errors.push(`Auto-invest: ${err.message}`);
+    }
+  }
+
   return { tradesExecuted: trades, message: state.lastScanResult, signals };
+}
+
+/**
+ * Detects new cash deposits via Alpaca's activities API and invests them
+ * proportionally across the top-scored BUY signal stocks using fractional shares.
+ */
+async function investDeposits(
+  config: Awaited<ReturnType<typeof storage.getBotConfig>>,
+  signals: StockSignal[],
+  buyingPower: number,
+): Promise<number> {
+  // Check for new CSD (cash deposit) activities since last check
+  const after = config.lastDepositCheckAt
+    ? config.lastDepositCheckAt.toISOString()
+    : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(); // look back 7 days on first run
+
+  const now = new Date();
+  await storage.upsertBotConfig({ lastDepositCheckAt: now });
+
+  let deposits: alpaca.AlpacaActivity[] = [];
+  try {
+    deposits = await alpaca.getActivities(config.paper, "CSD", after);
+  } catch {
+    // Activities endpoint may not be available for all account types — fail silently
+    return 0;
+  }
+
+  if (!deposits.length) return 0;
+
+  const totalDeposited = deposits.reduce((sum, d) => sum + parseFloat(d.net_amount || "0"), 0);
+  if (totalDeposited <= 0) return 0;
+
+  // Only invest up to the actual available buying power (don't over-commit)
+  const investable = Math.min(totalDeposited, buyingPower * 0.95);
+  if (investable < 1) return 0;
+
+  // Get top BUY signals not already held
+  const heldSymbols = new Set(
+    (await alpaca.getPositions(config.paper)).map((p) => p.symbol)
+  );
+  const buyCandidates = signals
+    .filter((s) => s.signal === "BUY" && !heldSymbols.has(s.symbol))
+    .sort((a, b) => b.score - a.score);
+
+  const slots = Math.min(
+    buyCandidates.length,
+    Math.max(1, config.maxPositions - heldSymbols.size)
+  );
+
+  if (slots <= 0) return 0;
+
+  const perStockAmount = investable / slots;
+  let depositTrades = 0;
+
+  console.log(`[bot] auto-invest: $${investable.toFixed(2)} deposit across ${slots} stock(s) ($${perStockAmount.toFixed(2)} each)`);
+
+  for (let i = 0; i < slots; i++) {
+    const sig = buyCandidates[i];
+    if (!sig) break;
+    try {
+      const order = await alpaca.placeOrder(config.paper, {
+        symbol: sig.symbol,
+        notional: perStockAmount.toFixed(2),
+        side: "buy",
+        type: "market",
+        time_in_force: "day",
+      });
+      await storage.createBotTrade({
+        symbol: sig.symbol,
+        side: "buy",
+        qty: `$${perStockAmount.toFixed(2)} notional`,
+        price: order.filled_avg_price,
+        orderType: "market",
+        status: order.status,
+        alpacaOrderId: order.id,
+        reason: `Auto-invest deposit $${totalDeposited.toFixed(2)} (score: ${sig.score}): ${sig.reason}`,
+        score: sig.score,
+        paper: config.paper,
+      });
+      depositTrades++;
+    } catch (err: any) {
+      console.error(`[bot] auto-invest buy ${sig.symbol}: ${err.message}`);
+    }
+  }
+
+  return depositTrades;
 }
 
 export async function startBot(): Promise<void> {

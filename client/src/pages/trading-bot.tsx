@@ -35,6 +35,7 @@ interface BotConfig {
   maxDailyLossUsd: string;
   orderSizeMode: "pct" | "dollars";
   orderSizeUsd: string;
+  autoInvestDeposits: boolean;
   lastScanAt: string | null;
 }
 
@@ -286,6 +287,7 @@ export default function TradingBotPage() {
         maxDailyLossUsd: status.config.maxDailyLossUsd,
         orderSizeMode: status.config.orderSizeMode ?? "pct",
         orderSizeUsd: status.config.orderSizeUsd ?? "500",
+        autoInvestDeposits: status.config.autoInvestDeposits ?? false,
       });
     }
   }, [status?.config]);
@@ -479,17 +481,39 @@ export default function TradingBotPage() {
         )}
 
         {/* Alpaca error */}
-        {status?.alpacaError && (
-          <Card className="bg-red-950/40 border-red-800/50">
-            <CardContent className="pt-6 flex items-start gap-3">
-              <XCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <p className="font-semibold text-red-400">Alpaca API error</p>
-                <p className="text-red-300/80 mt-1 font-mono text-xs">{status.alpacaError}</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {status?.alpacaError && (() => {
+          const is401 = status.alpacaError.includes("401") || status.alpacaError.includes("not authorized");
+          return (
+            <Card className="bg-red-950/40 border-red-800/50">
+              <CardContent className="pt-6 flex items-start gap-3">
+                <XCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="text-sm space-y-1">
+                  <p className="font-semibold text-red-400">
+                    {is401 ? "Live account not authorized" : "Alpaca API error"}
+                  </p>
+                  {is401 ? (
+                    <p className="text-red-300/80">
+                      Your Alpaca <strong>live</strong> account returned 401. This usually means:
+                      your account isn't fully approved yet, hasn't been funded, or your API keys
+                      don't have live-trading permissions.{" "}
+                      <a
+                        href="https://app.alpaca.markets/brokerage/new-account/overview"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline text-red-300 hover:text-red-200"
+                      >
+                        Finish setup on Alpaca →
+                      </a>{" "}
+                      Or switch back to paper mode below to continue simulating.
+                    </p>
+                  ) : (
+                    <p className="text-red-300/80 font-mono text-xs">{status.alpacaError}</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })()}
 
         {/* Control panel */}
         <Card className="bg-card border-border">
@@ -1095,6 +1119,52 @@ export default function TradingBotPage() {
                       When ON, stop-loss % measures the drop from the position's <em>peak price</em> (locks in gains). When OFF, it measures the drop from your entry price (classic stop-loss).
                     </p>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* ── Auto-invest deposits ── */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-emerald-400" />
+                Deposit Auto-Invest
+              </h3>
+
+              <div className={`flex items-start gap-3 rounded-lg p-4 border transition-colors ${
+                form.autoInvestDeposits
+                  ? "bg-emerald-950/30 border-emerald-800/50"
+                  : "bg-muted/30 border-border"
+              }`}>
+                <Switch
+                  id="autoInvestDeposits"
+                  checked={!!form.autoInvestDeposits}
+                  onCheckedChange={(checked) => setForm({ ...form, autoInvestDeposits: checked })}
+                  data-testid="switch-auto-invest"
+                />
+                <div className="flex-1">
+                  <Label htmlFor="autoInvestDeposits" className="cursor-pointer font-medium">
+                    Auto-invest new deposits
+                    {form.autoInvestDeposits && (
+                      <span className="ml-2 text-xs font-normal text-emerald-400 bg-emerald-950/50 px-1.5 py-0.5 rounded">Active</span>
+                    )}
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    After each scan, StockSage checks your Alpaca account for new cash deposits. If a deposit is detected, it immediately invests the full amount across the highest-scoring BUY signal stocks using fractional shares — divided equally across available position slots.
+                  </p>
+                  {form.autoInvestDeposits && config?.paper && (
+                    <p className="text-xs text-yellow-400 mt-2 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      Only activates in live trading mode — paper accounts don't receive real cash deposits.
+                    </p>
+                  )}
+                  {form.autoInvestDeposits && !config?.paper && (
+                    <p className="text-xs text-emerald-400 mt-2 flex items-center gap-1">
+                      <TrendingUp className="h-3 w-3" />
+                      Live mode: deposits will be detected and invested on the next scheduled scan.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

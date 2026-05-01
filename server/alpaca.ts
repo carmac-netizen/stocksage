@@ -125,3 +125,26 @@ export async function closePosition(paper: boolean, symbol: string): Promise<Alp
 export async function cancelAllOrders(paper: boolean): Promise<void> {
   return alpacaFetch(paper, "/v2/orders", { method: "DELETE" });
 }
+
+export interface AlpacaActivity {
+  id: string;
+  activity_type: string;   // CSD = cash deposit, CSW = cash withdrawal, FILL = trade fill, etc.
+  date: string;            // YYYY-MM-DD
+  net_amount: string;      // positive = money in, negative = money out
+  description: string;
+}
+
+/**
+ * Fetch account activities filtered by type and optionally after a date.
+ * activity_type: "CSD" (deposit) | "CSW" (withdrawal) | "FILL" (trade fill) | etc.
+ * after: ISO date string or undefined for all history.
+ */
+export async function getActivities(
+  paper: boolean,
+  activityType: string,
+  after?: string
+): Promise<AlpacaActivity[]> {
+  let url = `/v2/account/activities/${activityType}`;
+  if (after) url += `?after=${encodeURIComponent(after)}`;
+  return alpacaFetch(paper, url);
+}

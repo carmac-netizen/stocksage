@@ -79,6 +79,9 @@ export const botConfig = pgTable("bot_config", {
   // Order sizing: "pct" = % of equity (whole shares), "dollars" = fixed $ notional (fractional shares allowed)
   orderSizeMode: varchar("order_size_mode", { length: 10 }).notNull().default("pct"),
   orderSizeUsd: decimal("order_size_usd", { precision: 10, scale: 2 }).notNull().default("500.00"),
+  // Auto-invest new deposits: detect cash deposits via Alpaca activities and invest them immediately
+  autoInvestDeposits: boolean("auto_invest_deposits").notNull().default(false),
+  lastDepositCheckAt: timestamp("last_deposit_check_at"),
   lastScanAt: timestamp("last_scan_at"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });

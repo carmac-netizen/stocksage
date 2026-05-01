@@ -217,6 +217,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "buyThreshold", "sellThreshold", "scanIntervalMins",
         "stopLossPct", "takeProfitPct", "useTrailingStop", "maxDailyLossUsd",
         "orderSizeMode", "orderSizeUsd",
+        "autoInvestDeposits",
       ] as const;
       const patch: Record<string, any> = {};
       for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
@@ -254,8 +255,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const config = await storage.getBotConfig();
       if (!alpaca.isConfigured()) return res.json([]);
-      const positions = await alpaca.getPositions(config.paper);
-      res.json(positions);
+      try {
+        const positions = await alpaca.getPositions(config.paper);
+        res.json(positions);
+      } catch (alpacaErr: any) {
+        // Return empty array so UI doesn't crash; Alpaca error shown via /api/bot/status
+        res.json([]);
+      }
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to fetch positions" });
     }
