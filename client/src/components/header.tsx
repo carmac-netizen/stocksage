@@ -1,6 +1,7 @@
-import { TrendingUp, Menu, LogIn, LogOut } from "lucide-react";
+import { TrendingUp, Menu, LogIn, LogOut, Crown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -11,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { usePremium } from "@/contexts/premium-context";
 
 const navItems = [
   { href: "/", label: "Dashboard" },
@@ -23,6 +25,7 @@ const navItems = [
 export default function Header() {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { isPremium, promptUpgrade } = usePremium();
 
   const initials = [user?.firstName, user?.lastName]
     .filter(Boolean)
@@ -61,9 +64,20 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center space-x-3">
-            <Button className="bg-primary/20 hover:bg-primary/30 text-primary border border-primary/40 text-sm font-semibold">
-              Get Premium
-            </Button>
+            {/* Show Crown badge if premium, otherwise show upgrade button */}
+            {isPremium ? (
+              <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1.5 px-2.5 py-1 text-xs font-semibold">
+                <Crown className="h-3.5 w-3.5" />
+                Premium
+              </Badge>
+            ) : (
+              <Button
+                onClick={() => promptUpgrade("Unlock the full StockSage research toolkit.")}
+                className="bg-primary/20 hover:bg-primary/30 text-primary border border-primary/40 text-sm font-semibold"
+              >
+                Get Premium
+              </Button>
+            )}
 
             {!isLoading && (
               isAuthenticated && user ? (
@@ -86,6 +100,10 @@ export default function Header() {
                       {user.email && (
                         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                       )}
+                      <Badge className="mt-1.5 bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1 px-1.5 py-0.5 text-xs">
+                        <Crown className="h-3 w-3" />
+                        Premium
+                      </Badge>
                     </div>
                     <DropdownMenuSeparator className="bg-border" />
                     <DropdownMenuItem asChild>

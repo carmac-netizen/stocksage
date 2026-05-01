@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { useAuth } from "@/hooks/use-auth";
 
 export type PlanType = "free" | "monthly" | "annual";
 
@@ -37,9 +38,17 @@ function saveState(state: PremiumState) {
 }
 
 export function PremiumProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [state, setState] = useState<PremiumState>(loadState);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState("");
+
+  // Signed-in users automatically get premium
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      setState({ isPremium: true, planType: "annual", activatedAt: Date.now() });
+    }
+  }, [isAuthenticated, authLoading]);
 
   useEffect(() => { saveState(state); }, [state]);
 
@@ -49,18 +58,24 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deactivatePremium = useCallback(() => {
-    setState({ isPremium: false, planType: "free" });
-  }, []);
+    // Only deactivate if not authenticated — logged-in users always stay premium
+    if (!isAuthenticated) {
+      setState({ isPremium: false, planType: "free" });
+    }
+  }, [isAuthenticated]);
 
   const promptUpgrade = useCallback((reason: string) => {
     setUpgradeReason(reason);
     setShowUpgradeModal(true);
   }, []);
 
+  // Effective premium: auth-granted OR manually activated via modal
+  const isPremium = isAuthenticated ? true : state.isPremium;
+
   return (
     <PremiumContext.Provider value={{
-      isPremium: state.isPremium,
-      planType: state.planType,
+      isPremium,
+      planType: isPremium ? (isAuthenticated ? "annual" : state.planType) : "free",
       activatePremium,
       deactivatePremium,
       showUpgradeModal,
