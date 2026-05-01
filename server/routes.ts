@@ -45,8 +45,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stocks endpoints
   app.get("/api/stocks", async (_req, res) => {
     try {
-      const stocks = await storage.getStocks();
-      res.json(stocks);
+      const stocksList = await storage.getStocks();
+      const symbols = stocksList.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = stocksList.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stocks" });
     }
@@ -86,7 +92,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/overlap", async (_req, res) => {
     try {
       const overlap = await storage.getStockOverlap();
-      res.json(overlap);
+      const symbols = overlap.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = overlap.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stock overlap data" });
     }
@@ -94,7 +106,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/stocks/:id", async (req, res) => {
     try {
-      // Try by DB id first, then fall back to symbol lookup (e.g. /api/stocks/AAPL)
       let stock = await storage.getStock(req.params.id);
       if (!stock) {
         stock = await storage.getStockBySymbol(req.params.id.toUpperCase());
@@ -102,7 +113,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stock) {
         return res.status(404).json({ message: "Stock not found" });
       }
-      res.json(stock);
+      const livePrices = await alpaca.getLatestPrices([stock.symbol]).catch(() => ({} as Record<string, number>));
+      const enriched = {
+        ...stock,
+        price: livePrices[stock.symbol] !== undefined ? String(livePrices[stock.symbol]) : stock.price,
+      };
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stock" });
     }
@@ -116,7 +132,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Query parameter 'q' is required" });
       }
       const results = await storage.searchStocks(query);
-      res.json(results);
+      const symbols = results.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = results.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to search stocks" });
     }
