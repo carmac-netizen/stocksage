@@ -55,7 +55,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/top", async (_req, res) => {
     try {
       const topStocks = await storage.getTopStocks();
-      res.json(topStocks);
+      const symbols = topStocks.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = topStocks.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch top stocks" });
     }
@@ -64,7 +70,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/trending", async (_req, res) => {
     try {
       const trendingStocks = await storage.getTrendingStocks();
-      res.json(trendingStocks);
+      const symbols = trendingStocks.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = trendingStocks.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch trending stocks" });
     }
