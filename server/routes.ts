@@ -287,7 +287,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getRecentActivities(),
       ]);
       const signals = generateSignals(stocksList, activities, config.buyThreshold, config.sellThreshold);
-      res.json(signals);
+
+      // Overlay live prices from Alpaca Data API (silently falls back to DB price on error)
+      const symbols = signals.map((s) => s.symbol);
+      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const enriched = signals.map((s) => ({
+        ...s,
+        price: livePrices[s.symbol] !== undefined ? livePrices[s.symbol] : s.price,
+      }));
+
+      res.json(enriched);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to compute signals" });
     }

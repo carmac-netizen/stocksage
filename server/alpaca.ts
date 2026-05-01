@@ -155,6 +155,62 @@ export interface AlpacaActivity {
   description: string;
 }
 
+const DATA_BASE = "https://data.alpaca.markets";
+
+/**
+ * Fetch latest market prices for a list of symbols via Alpaca Market Data API.
+ * Returns a map of symbol → latest trade price (or ask price as fallback).
+ * Uses whichever API keys are available (live preferred, then paper).
+ */
+export async function getLatestPrices(symbols: string[]): Promise<Record<string, number>> {
+  if (!symbols.length) return {};
+
+  const apiKey =
+    process.env.ALPACA_LIVE_API_KEY ||
+    process.env.ALPACA_API_KEY;
+  const apiSecret =
+    process.env.ALPACA_LIVE_API_SECRET ||
+    process.env.ALPACA_API_SECRET;
+
+  if (!apiKey || !apiSecret) return {};
+
+  const prices: Record<string, number> = {};
+
+  // Batch in chunks of 50 to stay within URL length limits
+  const CHUNK = 50;
+  for (let i = 0; i < symbols.length; i += CHUNK) {
+    const chunk = symbols.slice(i, i + CHUNK);
+    const qs = chunk.map(encodeURIComponent).join(",");
+    const url = `${DATA_BASE}/v2/stocks/snapshots?symbols=${qs}`;
+
+    try {
+      const resp = await fetch(url, {
+        headers: {
+          "APCA-API-KEY-ID": apiKey,
+          "APCA-API-SECRET-KEY": apiSecret,
+        },
+      });
+      if (!resp.ok) continue;
+      const data: Record<string, any> = await resp.json();
+      for (const sym of chunk) {
+        const snap = data[sym];
+        if (!snap) continue;
+        // Prefer latest trade price; fall back to ask price from latest quote
+        const price =
+          snap.latestTrade?.p ??
+          snap.latestQuote?.ap ??
+          snap.minuteBar?.c ??
+          null;
+        if (price !== null && price > 0) prices[sym] = price;
+      }
+    } catch {
+      // silently continue — stale DB price will be used as fallback
+    }
+  }
+
+  return prices;
+}
+
 /**
  * Fetch account activities filtered by type and optionally after a date.
  * activity_type: "CSD" (deposit) | "CSW" (withdrawal) | "FILL" (trade fill) | etc.
