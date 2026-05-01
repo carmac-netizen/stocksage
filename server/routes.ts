@@ -260,11 +260,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const positions = await alpaca.getPositions(config.paper);
         res.json(positions);
       } catch (alpacaErr: any) {
-        // Return empty array so UI doesn't crash; Alpaca error shown via /api/bot/status
         res.json([]);
       }
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to fetch positions" });
+    }
+  });
+
+  app.get("/api/bot/account", async (_req, res) => {
+    try {
+      const config = await storage.getBotConfig();
+      if (!alpaca.isConfigured()) return res.json(null);
+      try {
+        const account = await alpaca.getAccount(config.paper);
+        res.json(account);
+      } catch {
+        res.json(null);
+      }
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch account" });
     }
   });
 

@@ -6,9 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 interface HeroSectionProps {
   onSearch: (query: string) => void;
   onFilterChange: (filters: { investor?: string; sector?: string; performance?: string }) => void;
+  slim?: boolean;
 }
 
-export default function HeroSection({ onSearch, onFilterChange }: HeroSectionProps) {
+export default function HeroSection({ onSearch, onFilterChange, slim = false }: HeroSectionProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<{ investor?: string; sector?: string; performance?: string }>({});
 
@@ -24,15 +25,17 @@ export default function HeroSection({ onSearch, onFilterChange }: HeroSectionPro
   };
 
   return (
-    <div className="mb-8">
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-foreground mb-4 tracking-tight">
-          Follow The World's Best Investors
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          Track portfolio holdings and investment decisions from legendary investors like Warren Buffett, Ray Dalio, and more
-        </p>
-      </div>
+    <div className={slim ? "" : "mb-8"}>
+      {!slim && (
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-foreground mb-4 tracking-tight">
+            Follow The World's Best Investors
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Track portfolio holdings and investment decisions from legendary investors like Warren Buffett, Ray Dalio, and more
+          </p>
+        </div>
+      )}
 
       <div className="bg-card border border-border rounded-xl p-5 mb-8 shadow-lg">
         <div className="flex flex-col lg:flex-row gap-3">
