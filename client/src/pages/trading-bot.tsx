@@ -21,6 +21,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
 import { usePremium } from "@/contexts/premium-context";
+import { Link } from "wouter";
 
 interface BotConfig {
   id: string;
@@ -1293,6 +1294,64 @@ export default function TradingBotPage() {
                   )}
                 </div>
               </div>
+            </div>
+
+            <Separator />
+
+            {/* ── Copied Investor Strategy ── */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-primary" />
+                Investor Strategy
+              </h3>
+
+              {config?.copiedInvestorId && config?.copiedInvestorName ? (
+                <div className="flex items-center gap-3 bg-emerald-950/30 border border-emerald-700/50 rounded-lg p-4">
+                  <div className="w-9 h-9 rounded-full bg-emerald-900/60 border border-emerald-700/50 flex items-center justify-center shrink-0">
+                    <span className="text-xs font-bold text-emerald-300">
+                      {config.copiedInvestorName.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-emerald-300">
+                      Copying {config.copiedInvestorName}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Buy candidates are restricted to this investor's holdings. All other risk settings still apply.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link href={`/investor/${config.copiedInvestorId}`}>
+                      <Button size="sm" variant="outline" className="border-emerald-700/50 text-emerald-400 hover:bg-emerald-950/50 text-xs">
+                        View Profile
+                      </Button>
+                    </Link>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-red-400 hover:bg-red-950/30 text-xs"
+                      onClick={() => updateConfig.mutate({ copiedInvestorId: null, copiedInvestorName: null })}
+                      disabled={updateConfig.isPending}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between bg-muted/30 border border-border rounded-lg p-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">No investor strategy active</p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">
+                      The bot buys from all tracked stocks. Visit an investor profile to copy their strategy.
+                    </p>
+                  </div>
+                  <Link href="/investors">
+                    <Button size="sm" variant="outline" className="text-xs shrink-0 ml-4">
+                      Browse Investors
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
 
             <Separator />
