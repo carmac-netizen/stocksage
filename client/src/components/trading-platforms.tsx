@@ -51,7 +51,7 @@ const PLATFORMS = [
     color: "#1B4DB7",
     bgColor: "bg-[#1B4DB7]/10",
     textColor: "text-[#1B4DB7]",
-    url: (_symbol: string) => `https://www.webull.com/s/FCxcG3td1ySBJ7lgfk`,
+    url: (symbol: string) => `https://www.webull.com/quote/${symbol}`,
     description: "Advanced trading tools",
   },
   {
