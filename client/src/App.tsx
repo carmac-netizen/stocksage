@@ -11,12 +11,18 @@ import Dashboard from "@/pages/dashboard";
 import StockDetail from "@/pages/stock-detail";
 import InvestorDetail from "@/pages/investor-detail";
 import TradingBot from "@/pages/trading-bot";
+import InvestorsPage from "@/pages/investors";
+import TopPicksPage from "@/pages/top-picks";
+import WatchlistPage from "@/pages/watchlist";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/investors" component={InvestorsPage} />
+      <Route path="/picks" component={TopPicksPage} />
+      <Route path="/watchlist" component={WatchlistPage} />
       <Route path="/stock/:symbol" component={StockDetail} />
       <Route path="/investor/:id" component={InvestorDetail} />
       <Route path="/trading-bot" component={TradingBot} />
