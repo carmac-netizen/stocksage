@@ -1,4 +1,4 @@
-import { TrendingUp, Menu, LogIn, LogOut, Crown } from "lucide-react";
+import { Menu, LogIn, LogOut, Crown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,9 +39,7 @@ export default function Header() {
           <div className="flex items-center space-x-4">
             <Link href="/">
               <div className="flex items-center space-x-2.5 cursor-pointer group">
-                <div className="w-8 h-8 bg-primary/20 border border-primary/40 rounded-lg flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-                  <TrendingUp className="h-5 w-5 text-primary" />
-                </div>
+                <img src="/logo.png" alt="StockSage" className="w-9 h-9 object-contain" />
                 <span className="text-xl font-bold text-foreground tracking-tight">StockSage</span>
               </div>
             </Link>
