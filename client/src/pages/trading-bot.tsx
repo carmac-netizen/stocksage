@@ -63,6 +63,7 @@ interface BotStatus {
   } | null;
   clock: { is_open: boolean; next_open: string; next_close: string } | null;
   alpacaError: string | null;
+  liveKeysConfigured: boolean;
 }
 
 interface Signal {
@@ -483,28 +484,38 @@ export default function TradingBotPage() {
         {/* Alpaca error */}
         {status?.alpacaError && (() => {
           const is401 = status.alpacaError.includes("401") || status.alpacaError.includes("not authorized");
+          const missingLiveKeys = is401 && !status.liveKeysConfigured && !config?.paper;
           return (
             <Card className="bg-red-950/40 border-red-800/50">
               <CardContent className="pt-6 flex items-start gap-3">
                 <XCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-                <div className="text-sm space-y-1">
+                <div className="text-sm space-y-2">
                   <p className="font-semibold text-red-400">
-                    {is401 ? "Live account not authorized" : "Alpaca API error"}
+                    {missingLiveKeys ? "Live trading keys required" : is401 ? "Live account not authorized" : "Alpaca API error"}
                   </p>
-                  {is401 ? (
+                  {missingLiveKeys ? (
+                    <div className="text-red-300/80 space-y-2">
+                      <p>
+                        Live trading uses <strong>separate API keys</strong> from paper trading.
+                        Your current keys are paper-only. Here's how to fix it:
+                      </p>
+                      <ol className="list-decimal pl-4 space-y-1 text-red-200/70">
+                        <li>Go to <a href="https://app.alpaca.markets/brokerage/overview" target="_blank" rel="noopener noreferrer" className="underline text-red-300 hover:text-red-200">app.alpaca.markets</a> → Your Account → API Keys</li>
+                        <li>Generate a new key pair for your <strong>live brokerage account</strong></li>
+                        <li>Add them as <code className="bg-red-900/40 px-1 rounded">ALPACA_LIVE_API_KEY</code> and <code className="bg-red-900/40 px-1 rounded">ALPACA_LIVE_API_SECRET</code> in your Replit secrets</li>
+                        <li>The server will restart and pick them up automatically</li>
+                      </ol>
+                      <p className="text-red-300/60 text-xs">
+                        Your existing <code>ALPACA_API_KEY</code> / <code>ALPACA_API_SECRET</code> continue to power paper trading — don't remove them.
+                      </p>
+                    </div>
+                  ) : is401 ? (
                     <p className="text-red-300/80">
-                      Your Alpaca <strong>live</strong> account returned 401. This usually means:
-                      your account isn't fully approved yet, hasn't been funded, or your API keys
-                      don't have live-trading permissions.{" "}
-                      <a
-                        href="https://app.alpaca.markets/brokerage/new-account/overview"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline text-red-300 hover:text-red-200"
-                      >
-                        Finish setup on Alpaca →
-                      </a>{" "}
-                      Or switch back to paper mode below to continue simulating.
+                      Your Alpaca live account returned 401. Make sure your live account is fully
+                      approved and funded at{" "}
+                      <a href="https://app.alpaca.markets/brokerage/overview" target="_blank" rel="noopener noreferrer" className="underline text-red-300 hover:text-red-200">
+                        app.alpaca.markets
+                      </a>.
                     </p>
                   ) : (
                     <p className="text-red-300/80 font-mono text-xs">{status.alpacaError}</p>

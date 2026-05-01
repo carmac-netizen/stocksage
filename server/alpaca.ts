@@ -1,16 +1,37 @@
 const PAPER_BASE = "https://paper-api.alpaca.markets";
 const LIVE_BASE = "https://api.alpaca.markets";
 
+/**
+ * Returns true if paper API keys are present (ALPACA_API_KEY / ALPACA_API_SECRET).
+ * These are generated at paper.alpaca.markets and only work with the paper endpoint.
+ */
 export function isConfigured(): boolean {
   return !!(process.env.ALPACA_API_KEY && process.env.ALPACA_API_SECRET);
 }
 
+/**
+ * Returns true if live trading keys are present (ALPACA_LIVE_API_KEY / ALPACA_LIVE_API_SECRET).
+ * These are generated at app.alpaca.markets (brokerage account) and work with the live endpoint.
+ */
+export function isLiveConfigured(): boolean {
+  return !!(process.env.ALPACA_LIVE_API_KEY && process.env.ALPACA_LIVE_API_SECRET);
+}
+
 async function alpacaFetch(paper: boolean, path: string, options: RequestInit = {}): Promise<any> {
-  const apiKey = process.env.ALPACA_API_KEY;
-  const apiSecret = process.env.ALPACA_API_SECRET;
+  // Live mode: prefer ALPACA_LIVE_* keys; paper mode: use ALPACA_* keys
+  const apiKey = paper
+    ? process.env.ALPACA_API_KEY
+    : (process.env.ALPACA_LIVE_API_KEY || process.env.ALPACA_API_KEY);
+  const apiSecret = paper
+    ? process.env.ALPACA_API_SECRET
+    : (process.env.ALPACA_LIVE_API_SECRET || process.env.ALPACA_API_SECRET);
 
   if (!apiKey || !apiSecret) {
-    throw new Error("Alpaca API keys not configured. Set ALPACA_API_KEY and ALPACA_API_SECRET.");
+    throw new Error(
+      paper
+        ? "Paper API keys not configured. Set ALPACA_API_KEY and ALPACA_API_SECRET."
+        : "Live API keys not configured. Set ALPACA_LIVE_API_KEY and ALPACA_LIVE_API_SECRET (generated at app.alpaca.markets)."
+    );
   }
 
   const baseUrl = paper ? PAPER_BASE : LIVE_BASE;

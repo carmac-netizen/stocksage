@@ -184,6 +184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const config = await storage.getBotConfig();
       const runtime = getRuntimeState();
+      const liveKeysConfigured = alpaca.isLiveConfigured();
       let account = null;
       let clock = null;
       if (runtime.configured) {
@@ -193,10 +194,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             alpaca.getClock(config.paper),
           ]);
         } catch (err: any) {
-          return res.json({ runtime, config, account: null, clock: null, alpacaError: err.message });
+          return res.json({ runtime, config, account: null, clock: null, alpacaError: err.message, liveKeysConfigured });
         }
       }
-      res.json({ runtime, config, account, clock, alpacaError: null });
+      res.json({ runtime, config, account, clock, alpacaError: null, liveKeysConfigured });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to get bot status" });
     }
