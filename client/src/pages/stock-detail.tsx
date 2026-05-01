@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, TrendingUp, TrendingDown, Star } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Star, Wallet, TrendingUp as TUp } from "lucide-react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,29 @@ import { GeopoliticalStockTag } from "@/components/geopolitical-risk";
 import { useInvestorProfile } from "@/contexts/investor-profile-context";
 import type { Stock } from "@shared/schema";
 
+interface AlpacaPosition {
+  symbol: string;
+  qty: string;
+  avg_entry_price: string;
+  market_value: string;
+  cost_basis: string;
+  unrealized_pl: string;
+  unrealized_plpc: string;
+  current_price: string;
+  lastday_price: string;
+  change_today: string;
+  side: string;
+}
+
+function fmt$(v: string | number) {
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  return `$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+function fmtPct(v: string | number) {
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  return `${(n * 100).toFixed(2)}%`;
+}
+
 export default function StockDetail() {
   const { symbol } = useParams<{ symbol: string }>();
   const { trackAction, isWatchlisted, toggleWatchlist } = useInvestorProfile();
@@ -21,6 +44,13 @@ export default function StockDetail() {
     queryKey: ["/api/stocks", symbol],
     enabled: !!symbol,
   });
+
+  const { data: positions = [] } = useQuery<AlpacaPosition[]>({
+    queryKey: ["/api/bot/positions"],
+    refetchInterval: 30000,
+  });
+
+  const position = positions.find(p => p.symbol === symbol);
 
   useEffect(() => {
     if (symbol) trackAction("view-stock", symbol);
@@ -166,14 +196,63 @@ export default function StockDetail() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={position ? "border-emerald-800/40 bg-emerald-950/10" : ""}>
             <CardHeader>
-              <CardTitle>Investment Activity</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-emerald-500" />
+                My Position
+                {position && (
+                  <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 text-xs">
+                    Holding
+                  </Badge>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
-                Detailed investment activity and investor holdings data will be displayed here.
-              </p>
+              {position ? (() => {
+                const pl = parseFloat(position.unrealized_pl);
+                const plPct = parseFloat(position.unrealized_plpc);
+                const todayChg = parseFloat(position.change_today);
+                const isUp = pl >= 0;
+                const todayUp = todayChg >= 0;
+                return (
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Shares owned</span>
+                      <span className="font-semibold tabular-nums">
+                        {parseFloat(position.qty).toFixed(6)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Avg entry price</span>
+                      <span className="font-semibold tabular-nums">{fmt$(position.avg_entry_price)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Market value</span>
+                      <span className="font-semibold tabular-nums">{fmt$(position.market_value)}</span>
+                    </div>
+                    <div className="border-t border-border/50 pt-3 flex justify-between text-sm">
+                      <span className="text-muted-foreground">Unrealised P&L</span>
+                      <span className={`font-bold tabular-nums flex items-center gap-1 ${isUp ? "text-emerald-400" : "text-red-400"}`}>
+                        {isUp ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                        {isUp ? "+" : "-"}{fmt$(pl)} ({isUp ? "+" : "-"}{fmtPct(Math.abs(plPct))})
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Today's change</span>
+                      <span className={`font-semibold tabular-nums ${todayUp ? "text-emerald-400" : "text-red-400"}`}>
+                        {todayUp ? "+" : ""}{fmtPct(todayChg)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })() : (
+                <div className="text-center py-4 space-y-2">
+                  <Wallet className="h-8 w-8 text-muted-foreground/30 mx-auto" />
+                  <p className="text-muted-foreground text-sm">You don't hold any {symbol} yet.</p>
+                  <p className="text-xs text-muted-foreground/60">Positions bought via the Trading Bot appear here automatically.</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
