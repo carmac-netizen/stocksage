@@ -113,6 +113,35 @@ export function InvestorProfileProvider({ children }: { children: ReactNode }) {
     });
   }, [unlockAchievement]);
 
+  // Auto-add any Alpaca positions to the card collection on mount
+  useEffect(() => {
+    fetch("/api/bot/positions")
+      .then(r => r.ok ? r.json() : [])
+      .then((positions: { symbol: string }[]) => {
+        if (!positions.length) return;
+        setState(prev => {
+          let updated = { ...prev };
+          let newUnlock: Achievement | null = null;
+          for (const pos of positions) {
+            if (updated.viewedStocks.includes(pos.symbol)) continue;
+            updated = addXP(10, updated);
+            updated = { ...updated, viewedStocks: [...updated.viewedStocks, pos.symbol] };
+            if (!updated.unlockedAchievements.includes("first-stock-view")) {
+              const r = unlockAchievement("first-stock-view", updated);
+              updated = r.newState; newUnlock = newUnlock ?? r.unlocked;
+            }
+            if (updated.viewedStocks.length >= 5 && !updated.unlockedAchievements.includes("stocks-5-viewed")) {
+              const r = unlockAchievement("stocks-5-viewed", updated);
+              updated = r.newState; newUnlock = newUnlock ?? r.unlocked;
+            }
+          }
+          if (newUnlock) setLatestUnlock(newUnlock);
+          return updated;
+        });
+      })
+      .catch(() => {});
+  }, [addXP, unlockAchievement]);
+
   const trackAction = useCallback((action: "view-stock" | "trade-click" | "geo-dive" | "thesis-read", meta?: string) => {
     setState(prev => {
       let updated = { ...prev };
