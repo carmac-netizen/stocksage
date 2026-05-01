@@ -83,6 +83,9 @@ export const botConfig = pgTable("bot_config", {
   autoInvestDeposits: boolean("auto_invest_deposits").notNull().default(false),
   lastDepositCheckAt: timestamp("last_deposit_check_at"),
   lastScanAt: timestamp("last_scan_at"),
+  // Copied investor strategy: when set, bot only buys stocks held by this investor
+  copiedInvestorId: text("copied_investor_id"),
+  copiedInvestorName: text("copied_investor_name"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
 

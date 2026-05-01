@@ -9,6 +9,8 @@ export interface InvestorStyle {
   knownFor: string;
   quote?: string;
   color: string; // accent color class
+  minRecommendedAmount: number; // USD — recommended minimum capital to copy this strategy
+  minRecommendedReason: string; // why that amount
 }
 
 const INVESTOR_STYLES: Record<string, InvestorStyle> = {
@@ -28,6 +30,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Berkshire Hathaway, See's Candies, Coca-Cola, Apple, GEICO",
     quote: "It's far better to buy a wonderful company at a fair price than a fair company at a wonderful price.",
     color: "amber",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Buffett's concentrated value style needs enough capital to hold meaningful positions in quality businesses like AAPL or BAC. Fractional shares help, but $500+ gives the bot proper position sizing.",
   },
   "jim simons": {
     slug: "jim-simons",
@@ -45,6 +49,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Medallion Fund (66% gross returns), Renaissance Technologies, Simons Foundation",
     quote: "We search through historical data looking for anomalous patterns that we would not expect to occur at random.",
     color: "blue",
+    minRecommendedAmount: 1000,
+    minRecommendedReason: "Simons' quant approach thrives on broad diversification across many positions. $1,000+ lets the bot spread capital across multiple simultaneous positions and absorb rapid turnover costs.",
   },
   "ken griffin": {
     slug: "ken-griffin",
@@ -62,6 +68,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Citadel LLC, Citadel Securities, multi-strategy dominance, Florida HQ move",
     quote: "The goal is to be the best — not just at trading, but in everything we do.",
     color: "violet",
+    minRecommendedAmount: 2000,
+    minRecommendedReason: "Griffin's multi-strategy style spans many sectors and asset types simultaneously. $2,000+ ensures the bot can maintain diversified positions across the broad universe of Griffin's holdings without over-concentrating.",
   },
   "ray dalio": {
     slug: "ray-dalio",
@@ -79,6 +87,27 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "All-Weather Portfolio, Principles (book), Pure Alpha Fund, debt cycle research",
     quote: "The biggest mistake investors make is to believe that what happened in the recent past is likely to persist.",
     color: "emerald",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Dalio's All-Weather approach is designed to be resilient at any capital level. $500+ lets the bot spread across multiple defensive positions across sectors for true risk parity.",
+  },
+  "steven a. cohen": {
+    slug: "steven-cohen",
+    philosophy: "High-conviction growth investing with an emphasis on reading market catalysts, earnings surprises, and event-driven opportunities — combined with deep sector expertise.",
+    approach: "Point72 blends discretionary fundamental analysis with quantitative overlays. Cohen is known for his ability to identify mispriced growth stocks and his fast trading reflexes based on information synthesis.",
+    timeHorizon: "Short-to-medium term (weeks to months)",
+    riskProfile: "Aggressive — high turnover, sector concentration, event-driven",
+    tags: ["Event-Driven", "Growth", "Short-Term", "Catalyst Investing", "Information Edge"],
+    principles: [
+      "Find the variant perception — where do you disagree with the consensus?",
+      "Know your catalysts before buying, not after.",
+      "Cut losers fast, let winners breathe.",
+      "The best traders are the most adaptable.",
+    ],
+    knownFor: "SAC Capital, Point72 Asset Management, Mets ownership, art collecting",
+    quote: "I'm always looking for what the market doesn't see yet.",
+    color: "rose",
+    minRecommendedAmount: 1000,
+    minRecommendedReason: "Cohen's catalyst-driven style requires quick rotation between positions. $1,000+ ensures the bot can enter and exit positions efficiently without transaction costs eating into the high-turnover returns.",
   },
   "steven cohen": {
     slug: "steven-cohen",
@@ -96,6 +125,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "SAC Capital, Point72 Asset Management, Mets ownership, art collecting",
     quote: "I'm always looking for what the market doesn't see yet.",
     color: "rose",
+    minRecommendedAmount: 1000,
+    minRecommendedReason: "Cohen's catalyst-driven style requires quick rotation between positions. $1,000+ ensures the bot can enter and exit positions efficiently without transaction costs eating into the high-turnover returns.",
   },
   "stanley druckenmiller": {
     slug: "stanley-druckenmiller",
@@ -113,6 +144,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Breaking the Bank of England (with Soros), Quantum Fund, Duquesne Family Office",
     quote: "The way to build long-term returns is through preservation of capital and home runs.",
     color: "cyan",
+    minRecommendedAmount: 1000,
+    minRecommendedReason: "Druckenmiller swings big when conviction is high. $1,000+ lets the bot make meaningful concentrated bets per signal without being capped out by position minimums on high-priced momentum stocks.",
   },
   "david tepper": {
     slug: "david-tepper",
@@ -130,6 +163,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Post-financial crisis bank rally call (2009), Appaloosa Management, Carolina Panthers",
     quote: "There are good times and bad times. Sometimes you just have to ride out the storm.",
     color: "orange",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Tepper's contrarian bets are typically in large-cap stocks available via fractional shares. $500+ provides enough capital to build meaningful recovery positions across Tepper's opportunistic holdings.",
   },
   "bill ackman": {
     slug: "bill-ackman",
@@ -147,6 +182,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Valeant short, Herbalife short (vs. Icahn), Chipotle turnaround, COVID CDS trade",
     quote: "We are looking for simple, predictable, free-cash-flow-generative businesses.",
     color: "teal",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Ackman runs a very concentrated book — often just 8–12 positions. $500+ lets the bot mirror this focused approach with meaningful allocation to each high-conviction name.",
   },
   "john paulson": {
     slug: "john-paulson",
@@ -164,6 +201,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "The Greatest Trade Ever (2007 subprime short), Paulson & Co, gold fund",
     quote: "I looked at [subprime mortgages] and said, 'This is the greatest opportunity I've ever seen.'",
     color: "indigo",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Paulson's event-driven plays are in well-known large caps. $500+ is enough for the bot to enter positions across Paulson's typically small portfolio of high-conviction holdings.",
   },
   "david einhorn": {
     slug: "david-einhorn",
@@ -181,6 +220,8 @@ const INVESTOR_STYLES: Record<string, InvestorStyle> = {
     knownFor: "Lehman Brothers short call (2008), Allied Capital short, Greenlight Capital",
     quote: "I think you have to be willing to be out of consensus to outperform.",
     color: "slate",
+    minRecommendedAmount: 500,
+    minRecommendedReason: "Einhorn's long/short value approach works across a manageable set of positions. $500+ lets the bot take meaningful long positions in Einhorn's value picks without spreading too thin.",
   },
 };
 

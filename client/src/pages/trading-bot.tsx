@@ -39,6 +39,8 @@ interface BotConfig {
   orderSizeUsd: string;
   autoInvestDeposits: boolean;
   lastScanAt: string | null;
+  copiedInvestorId: string | null;
+  copiedInvestorName: string | null;
 }
 
 interface BotStatus {
@@ -551,6 +553,44 @@ export default function TradingBotPage() {
                     alpaca.markets
                   </a>.
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Copied investor strategy banner */}
+        {config?.copiedInvestorId && config?.copiedInvestorName && (
+          <Card className="bg-emerald-950/30 border-emerald-700/50">
+            <CardContent className="pt-5 pb-4 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-emerald-900/60 border border-emerald-700/50 flex items-center justify-center shrink-0">
+                <span className="text-xs font-bold text-emerald-300">
+                  {config.copiedInvestorName.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+                  <Trophy className="h-3.5 w-3.5" />
+                  Copying {config.copiedInvestorName}'s Strategy
+                </p>
+                <p className="text-xs text-emerald-400/70 mt-0.5">
+                  Buy candidates are restricted to stocks held by {config.copiedInvestorName}. Risk controls and thresholds still apply.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a href={`/investor/${config.copiedInvestorId}`}>
+                  <Button size="sm" variant="outline" className="border-emerald-700/50 text-emerald-400 hover:bg-emerald-950/50 text-xs">
+                    View Profile
+                  </Button>
+                </a>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-emerald-400/60 hover:text-red-400 hover:bg-red-950/30 text-xs"
+                  onClick={() => updateConfig.mutate({ copiedInvestorId: null, copiedInvestorName: null })}
+                  disabled={updateConfig.isPending}
+                >
+                  Clear
+                </Button>
               </div>
             </CardContent>
           </Card>

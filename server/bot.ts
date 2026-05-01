@@ -133,7 +133,18 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     storage.getRecentActivities(),
   ]);
 
-  const signals = generateSignals(stocksList, activities, config.buyThreshold, config.sellThreshold);
+  // If a copied investor strategy is active, restrict the universe to their holdings only
+  let filteredStocks = stocksList;
+  if (config.copiedInvestorId) {
+    const investorHoldings = await storage.getHoldingsByInvestor(config.copiedInvestorId);
+    const allowedStockIds = new Set(investorHoldings.map((h) => h.stockId));
+    const filtered = stocksList.filter((s) => allowedStockIds.has(s.id));
+    // Only apply filter if it actually narrows the list (guard against empty holdings)
+    if (filtered.length > 0) filteredStocks = filtered;
+    console.log(`[bot] strategy copy (${config.copiedInvestorName}): universe narrowed to ${filteredStocks.length} stocks`);
+  }
+
+  const signals = generateSignals(filteredStocks, activities, config.buyThreshold, config.sellThreshold);
 
   if (!clock.is_open) {
     const msg = `Market closed. Next open: ${new Date(clock.next_open).toLocaleString()}`;
