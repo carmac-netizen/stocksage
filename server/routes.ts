@@ -211,7 +211,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allowed = [
         "enabled", "paper", "maxPositions", "maxPositionPct",
         "buyThreshold", "sellThreshold", "scanIntervalMins",
-        "stopLossPct", "takeProfitPct", "useTrailingStop",
+        "stopLossPct", "takeProfitPct", "useTrailingStop", "maxDailyLossUsd",
       ] as const;
       const patch: Record<string, any> = {};
       for (const k of allowed) if (k in req.body) patch[k] = req.body[k];

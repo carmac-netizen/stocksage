@@ -14,8 +14,11 @@ import { Separator } from "@/components/ui/separator";
 import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
   Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, XCircle,
-  Clock, DollarSign, LineChart, Trophy, AlertCircle, Database,
+  Clock, DollarSign, LineChart, Trophy, AlertCircle, Database, OctagonX,
 } from "lucide-react";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog";
 
 interface BotConfig {
   id: string;
@@ -29,6 +32,7 @@ interface BotConfig {
   stopLossPct: string;
   takeProfitPct: string;
   useTrailingStop: boolean;
+  maxDailyLossUsd: string;
   lastScanAt: string | null;
 }
 
@@ -43,11 +47,16 @@ interface BotStatus {
   config: BotConfig;
   account: {
     equity: string;
+    last_equity: string;
     buying_power: string;
     cash: string;
     portfolio_value: string;
     long_market_value: string;
     status: string;
+    daytrade_count: number;
+    pattern_day_trader: boolean;
+    account_blocked: boolean;
+    trading_blocked: boolean;
   } | null;
   clock: { is_open: boolean; next_open: string; next_close: string } | null;
   alpacaError: string | null;
@@ -207,6 +216,7 @@ function EquityChart({ data }: { data: Array<{ date: string; portfolio: number; 
 export default function TradingBotPage() {
   const { toast } = useToast();
   const [showLiveConfirm, setShowLiveConfirm] = useState(false);
+  const [liveConfirmText, setLiveConfirmText] = useState("");
 
   // Local form state (initialized from server config)
   const [form, setForm] = useState<Partial<BotConfig>>({});
@@ -271,6 +281,7 @@ export default function TradingBotPage() {
         stopLossPct: status.config.stopLossPct,
         takeProfitPct: status.config.takeProfitPct,
         useTrailingStop: status.config.useTrailingStop,
+        maxDailyLossUsd: status.config.maxDailyLossUsd,
       });
     }
   }, [status?.config]);
@@ -350,12 +361,19 @@ export default function TradingBotPage() {
   };
 
   const handleTogglePaper = (paper: boolean) => {
-    if (!paper && !showLiveConfirm) {
+    if (!paper) {
+      setLiveConfirmText("");
       setShowLiveConfirm(true);
       return;
     }
+    updateConfig.mutate({ paper: true, enabled: false });
+  };
+
+  const handleConfirmGoLive = () => {
+    if (liveConfirmText.trim().toUpperCase() !== "LIVE") return;
     setShowLiveConfirm(false);
-    updateConfig.mutate({ paper, enabled: false }); // Stop bot when switching modes
+    setLiveConfirmText("");
+    updateConfig.mutate({ paper: false, enabled: false });
   };
 
   const handleSaveSettings = () => {
@@ -520,32 +538,7 @@ export default function TradingBotPage() {
               </Button>
             </div>
 
-            {showLiveConfirm && (
-              <div className="p-4 rounded-lg bg-red-950/40 border border-red-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2 text-sm">
-                  <ShieldAlert className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-red-400">Confirm switch to LIVE trading?</strong>{" "}
-                    <span className="text-red-300/80">
-                      Real money will be used. The bot will be stopped on switch.
-                    </span>
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setShowLiveConfirm(false)}>
-                    Cancel
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="bg-red-600 hover:bg-red-700 text-white"
-                    onClick={() => handleTogglePaper(false)}
-                    data-testid="button-confirm-live"
-                  >
-                    Yes, go live
-                  </Button>
-                </div>
-              </div>
-            )}
+            {/* Live confirm dialog rendered outside — see below */}
 
             <div className="text-xs text-muted-foreground flex flex-wrap gap-4">
               <span className="flex items-center gap-1">
@@ -568,54 +561,96 @@ export default function TradingBotPage() {
         </Card>
 
         {/* Account overview */}
-        {account && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="bg-card border-border">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                  <Wallet className="h-3.5 w-3.5" /> Equity
-                </div>
-                <div className="text-2xl font-bold">{fmtMoney(account.equity)}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card border-border">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                  <DollarSign className="h-3.5 w-3.5" /> Buying Power
-                </div>
-                <div className="text-2xl font-bold">{fmtMoney(account.buying_power)}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card border-border">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                  <Target className="h-3.5 w-3.5" /> Long Market Value
-                </div>
-                <div className="text-2xl font-bold">{fmtMoney(account.long_market_value)}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card border-border">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                  {totalUnrealizedPL >= 0 ? (
-                    <TrendingUp className="h-3.5 w-3.5" />
-                  ) : (
-                    <TrendingDown className="h-3.5 w-3.5" />
-                  )}
-                  Unrealized P&L
-                </div>
-                <div
-                  className={`text-2xl font-bold ${
-                    totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-red-400"
-                  }`}
-                >
-                  {totalUnrealizedPL >= 0 ? "+" : ""}
-                  {fmtMoney(totalUnrealizedPL)}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        {account && (() => {
+          const dailyPnl = parseFloat(account.equity) - parseFloat(account.last_equity || account.equity);
+          const maxDailyLoss = parseFloat(config?.maxDailyLossUsd ?? "0");
+          const dailyLimitHit = maxDailyLoss > 0 && dailyPnl <= -maxDailyLoss;
+          const isBlocked = account.account_blocked || account.trading_blocked;
+          return (
+            <>
+              {isBlocked && (
+                <Card className="bg-red-950/40 border-red-800/50">
+                  <CardContent className="pt-4 pb-4 flex items-center gap-3">
+                    <OctagonX className="h-5 w-5 text-red-400 flex-shrink-0" />
+                    <p className="text-sm text-red-300">
+                      <strong className="text-red-400">Account blocked.</strong>{" "}
+                      Alpaca has restricted trading on this account. Check your Alpaca dashboard for details.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              {dailyLimitHit && (
+                <Card className="bg-orange-950/40 border-orange-800/50">
+                  <CardContent className="pt-4 pb-4 flex items-center gap-3">
+                    <ShieldAlert className="h-5 w-5 text-orange-400 flex-shrink-0" />
+                    <p className="text-sm text-orange-200">
+                      <strong className="text-orange-400">Daily loss limit reached.</strong>{" "}
+                      Today's P&L is {fmtMoney(dailyPnl)}, which exceeds the ${maxDailyLoss.toFixed(2)} limit. No new buys until tomorrow.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <Card className="bg-card border-border">
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      <Wallet className="h-3.5 w-3.5" /> Equity
+                    </div>
+                    <div className="text-xl font-bold">{fmtMoney(account.equity)}</div>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border-border">
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      <DollarSign className="h-3.5 w-3.5" /> Buying Power
+                    </div>
+                    <div className="text-xl font-bold">{fmtMoney(account.buying_power)}</div>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border-border">
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      <Target className="h-3.5 w-3.5" /> Long Market Value
+                    </div>
+                    <div className="text-xl font-bold">{fmtMoney(account.long_market_value)}</div>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border-border">
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      {totalUnrealizedPL >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                      Unrealized P&L
+                    </div>
+                    <div className={`text-xl font-bold ${totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      {totalUnrealizedPL >= 0 ? "+" : ""}{fmtMoney(totalUnrealizedPL)}
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className={`border ${dailyLimitHit ? "bg-orange-950/30 border-orange-800/50" : "bg-card border-border"}`}>
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      <Activity className="h-3.5 w-3.5" /> Today's P&L
+                    </div>
+                    <div className={`text-xl font-bold ${dailyPnl >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      {dailyPnl >= 0 ? "+" : ""}{fmtMoney(dailyPnl)}
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className={`border ${account.pattern_day_trader ? "bg-yellow-950/30 border-yellow-800/50" : "bg-card border-border"}`}>
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+                      <AlertCircle className="h-3.5 w-3.5" /> Day Trades
+                    </div>
+                    <div className="text-xl font-bold">{account.daytrade_count ?? 0}<span className="text-xs text-muted-foreground font-normal">/5</span></div>
+                    {account.pattern_day_trader && (
+                      <div className="text-xs text-yellow-400 mt-0.5">PDT flag active</div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </>
+          );
+        })()}
 
         {/* Signals + Positions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -967,6 +1002,24 @@ export default function TradingBotPage() {
                   />
                   <p className="text-xs text-muted-foreground">
                     Auto-sell if a position gains this much. 0 = disabled (let winners run).
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="maxDailyLossUsd">Daily loss limit ($)</Label>
+                  <Input
+                    id="maxDailyLossUsd"
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={form.maxDailyLossUsd ?? ""}
+                    onChange={(e) =>
+                      setForm({ ...form, maxDailyLossUsd: e.target.value })
+                    }
+                    data-testid="input-max-daily-loss"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    If the account loses more than this amount today (equity vs yesterday's close), the bot blocks new buys for the rest of the day. Set to 0 to disable. Recommended for live trading.
                   </p>
                 </div>
 
@@ -1421,6 +1474,64 @@ export default function TradingBotPage() {
           </CardContent>
         </Card>
       </main>
+
+      {/* ── LIVE TRADING CONFIRMATION DIALOG ── */}
+      <Dialog open={showLiveConfirm} onOpenChange={(open) => { if (!open) { setShowLiveConfirm(false); setLiveConfirmText(""); } }}>
+        <DialogContent className="bg-card border-red-800/60 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-400">
+              <OctagonX className="h-5 w-5" />
+              Switch to Live Trading
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              This is not a simulation. Real money will be used.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 text-sm">
+            <div className="bg-red-950/40 border border-red-800/50 rounded-lg p-3 space-y-2 text-red-200/80">
+              <p className="font-semibold text-red-400">Before you proceed, understand the risks:</p>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>Orders will execute against your <strong>real Alpaca brokerage account</strong>.</li>
+                <li>Losses are permanent — there is no undo.</li>
+                <li>The bot buys/sells based on StockSage signals, which are NOT financial advice.</li>
+                <li>Set a <strong>daily loss limit</strong> and <strong>stop-loss %</strong> in Strategy Settings before enabling.</li>
+                <li>The bot will be stopped. You must manually re-enable it after switching.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="live-confirm-input" className="text-sm">
+                Type <span className="font-mono font-bold text-red-400">LIVE</span> to confirm
+              </Label>
+              <Input
+                id="live-confirm-input"
+                placeholder="LIVE"
+                value={liveConfirmText}
+                onChange={(e) => setLiveConfirmText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleConfirmGoLive()}
+                className="font-mono border-red-800/50 focus:ring-red-500"
+                autoFocus
+                data-testid="input-live-confirm"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setShowLiveConfirm(false); setLiveConfirmText(""); }}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-40"
+              disabled={liveConfirmText.trim().toUpperCase() !== "LIVE" || updateConfig.isPending}
+              onClick={handleConfirmGoLive}
+              data-testid="button-confirm-live"
+            >
+              Switch to Live
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>

@@ -155,6 +155,22 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
   const maxPosPct = parseFloat(String(config.maxPositionPct));
   const maxPositionValue = equity * (maxPosPct / 100);
 
+  // Hard-stop if the account itself is blocked
+  if (account.account_blocked || account.trading_blocked) {
+    const msg = "Account or trading is blocked by Alpaca. Stopping bot scan.";
+    state.lastError = msg;
+    state.lastScanAt = new Date();
+    state.lastScanResult = msg;
+    await storage.upsertBotConfig({ lastScanAt: state.lastScanAt });
+    return { tradesExecuted: 0, message: msg, signals };
+  }
+
+  // Daily loss limit check (uses equity vs last_equity from Alpaca)
+  const maxDailyLossUsd = parseFloat(String(config.maxDailyLossUsd));
+  const lastEquity = parseFloat(account.last_equity);
+  const dailyPnl = equity - lastEquity; // negative = loss
+  const dailyLossLimitHit = maxDailyLossUsd > 0 && dailyPnl <= -maxDailyLossUsd;
+
   let trades = 0;
   const errors: string[] = [];
 
@@ -194,6 +210,11 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
   const heldCount = stillHeld.size;
   let availableSlots = Math.max(0, config.maxPositions - heldCount);
   const buyCandidates = signals.filter((s) => s.signal === "BUY" && !stillHeld.has(s.symbol));
+
+  if (dailyLossLimitHit) {
+    errors.push(`Daily loss limit hit ($${maxDailyLossUsd.toFixed(2)}). Today's P&L: $${dailyPnl.toFixed(2)}. No new buys until tomorrow.`);
+    availableSlots = 0; // block all buys
+  }
 
   for (const sig of buyCandidates) {
     if (availableSlots <= 0) break;

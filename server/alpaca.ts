@@ -39,13 +39,19 @@ export interface AlpacaAccount {
   id: string;
   status: string;
   equity: string;
+  last_equity: string;        // equity at previous market close — used for daily P&L
   buying_power: string;
   cash: string;
   portfolio_value: string;
   long_market_value: string;
   short_market_value: string;
   daytrade_count: number;
+  pattern_day_trader: boolean;
+  daytrading_buying_power: string;
   currency: string;
+  account_blocked: boolean;
+  trading_blocked: boolean;
+  transfers_blocked: boolean;
 }
 
 export interface AlpacaPosition {

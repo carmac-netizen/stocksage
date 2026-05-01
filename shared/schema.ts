@@ -74,6 +74,8 @@ export const botConfig = pgTable("bot_config", {
   stopLossPct: decimal("stop_loss_pct", { precision: 5, scale: 2 }).notNull().default("8.00"),
   takeProfitPct: decimal("take_profit_pct", { precision: 5, scale: 2 }).notNull().default("0.00"),
   useTrailingStop: boolean("use_trailing_stop").notNull().default(false),
+  // Daily loss limit in USD. Bot halts new buys if today's account equity loss exceeds this. 0 = disabled.
+  maxDailyLossUsd: decimal("max_daily_loss_usd", { precision: 10, scale: 2 }).notNull().default("0.00"),
   lastScanAt: timestamp("last_scan_at"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
