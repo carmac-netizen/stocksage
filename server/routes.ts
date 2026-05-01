@@ -82,7 +82,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/stocks/:id", async (req, res) => {
     try {
-      const stock = await storage.getStock(req.params.id);
+      // Try by DB id first, then fall back to symbol lookup (e.g. /api/stocks/AAPL)
+      let stock = await storage.getStock(req.params.id);
+      if (!stock) {
+        stock = await storage.getStockBySymbol(req.params.id.toUpperCase());
+      }
       if (!stock) {
         return res.status(404).json({ message: "Stock not found" });
       }

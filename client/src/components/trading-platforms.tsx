@@ -1,5 +1,6 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +11,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const PLATFORMS = [
+  {
+    name: "Alpaca",
+    color: "#FFBE00",
+    bgColor: "bg-[#FFBE00]/15",
+    textColor: "text-[#FFBE00]",
+    url: (symbol: string) => `https://app.alpaca.markets/trade/${symbol}`,
+    description: "Direct API connection",
+    connected: true,
+  },
   {
     name: "Robinhood",
     color: "#00C805",
@@ -76,6 +86,7 @@ const PLATFORMS = [
     textColor: "text-[#E31837]",
     url: (symbol: string) => `https://tastytrade.com/`,
     description: "Options & stocks",
+    connected: false,
   },
 ];
 
@@ -92,8 +103,18 @@ export function TradingPlatformsCard({ symbol }: TradingPlatformsCardProps) {
           href={platform.url(symbol)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border hover:border-primary/40 hover:shadow-sm transition-all group bg-card"
+          className={`relative flex flex-col items-center justify-center gap-2 p-4 rounded-xl border transition-all group bg-card ${
+            platform.connected
+              ? "border-[#FFBE00]/40 hover:border-[#FFBE00]/80 shadow-[0_0_12px_rgba(255,190,0,0.08)]"
+              : "border-border hover:border-primary/40 hover:shadow-sm"
+          }`}
         >
+          {platform.connected && (
+            <Badge className="absolute -top-2 right-2 text-[9px] px-1.5 py-0 h-4 bg-[#FFBE00]/20 text-[#FFBE00] border border-[#FFBE00]/40 font-semibold">
+              <Zap className="h-2.5 w-2.5 mr-0.5" />
+              Connected
+            </Badge>
+          )}
           <div
             className={`w-10 h-10 rounded-lg ${platform.bgColor} flex items-center justify-center font-bold text-xs ${platform.textColor}`}
           >
@@ -152,6 +173,12 @@ export function TradingPlatformsDropdown({
                   {platform.name.slice(0, 2).toUpperCase()}
                 </div>
                 <span className="text-sm font-medium">{platform.name}</span>
+                {platform.connected && (
+                  <Badge className="text-[9px] px-1 py-0 h-3.5 bg-[#FFBE00]/15 text-[#FFBE00] border border-[#FFBE00]/30 font-semibold">
+                    <Zap className="h-2 w-2 mr-0.5" />
+                    API
+                  </Badge>
+                )}
               </div>
               <ExternalLink className="h-3 w-3 text-muted-foreground" />
             </a>
