@@ -15,11 +15,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePremium } from "@/contexts/premium-context";
 
 const navItems = [
-  { href: "/", label: "Dashboard" },
-  { href: "/investors", label: "Investors" },
-  { href: "/picks", label: "Top Picks" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/trading-bot", label: "Trading Bot" },
+  { href: "/", label: "Dashboard", premium: false },
+  { href: "/investors", label: "Investors", premium: false },
+  { href: "/picks", label: "Top Picks", premium: false },
+  { href: "/watchlist", label: "Watchlist", premium: false },
+  { href: "/trading-bot", label: "Trading Bot", premium: true },
 ];
 
 export default function Header() {
@@ -52,13 +52,16 @@ export default function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm transition-colors ${
+                className={`text-sm transition-colors flex items-center gap-1 ${
                   location === item.href
                     ? "text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {item.label}
+                {item.premium && !isPremium && (
+                  <Crown className="h-3 w-3 text-amber-400" />
+                )}
               </Link>
             ))}
           </nav>

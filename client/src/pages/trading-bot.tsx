@@ -15,10 +15,12 @@ import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
   Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, CheckCircle, XCircle,
   Clock, DollarSign, LineChart, Trophy, AlertCircle, Database, OctagonX,
+  Crown, Lock, Zap, BarChart2, Shield,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
+import { usePremium } from "@/contexts/premium-context";
 
 interface BotConfig {
   id: string;
@@ -219,6 +221,7 @@ function EquityChart({ data }: { data: Array<{ date: string; portfolio: number; 
 }
 
 export default function TradingBotPage() {
+  const { isPremium, promptUpgrade } = usePremium();
   const { toast } = useToast();
   const [showLiveConfirm, setShowLiveConfirm] = useState(false);
   const [liveConfirmText, setLiveConfirmText] = useState("");
@@ -390,6 +393,77 @@ export default function TradingBotPage() {
   };
 
   const totalUnrealizedPL = positions.reduce((sum, p) => sum + parseFloat(p.unrealized_pl || "0"), 0);
+
+  // Premium gate — show locked screen for non-premium users
+  if (!isPremium) {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="max-w-2xl mx-auto text-center space-y-8">
+            {/* Lock icon + heading */}
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative">
+                <div className="w-24 h-24 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center">
+                  <Bot className="h-12 w-12 text-primary/40" />
+                </div>
+                <div className="absolute -bottom-2 -right-2 w-9 h-9 bg-amber-500/20 border border-amber-500/40 rounded-full flex items-center justify-center">
+                  <Lock className="h-4.5 w-4.5 text-amber-400" />
+                </div>
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">Trading Bot</h1>
+                <p className="text-muted-foreground mt-1">This feature is available on StockSage Premium</p>
+              </div>
+            </div>
+
+            {/* Feature highlights */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+              {[
+                { icon: Zap, label: "Automated buy/sell execution", desc: "Alpaca-powered real & paper trading" },
+                { icon: BarChart2, label: "Signal Scorecard", desc: "0–100 scores across all tracked stocks" },
+                { icon: Shield, label: "Risk controls", desc: "Stop-loss, take-profit, daily loss limits" },
+                { icon: LineChart, label: "Strategy backtester", desc: "Test your settings on real historical data" },
+                { icon: Activity, label: "Live portfolio tracking", desc: "Open positions, P&L, day trade counter" },
+                { icon: TrendingUp, label: "Investor consensus engine", desc: "Signals sourced from 13 legendary investors" },
+              ].map(({ icon: Icon, label, desc }) => (
+                <div key={label} className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border">
+                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{label}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* CTA */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button
+                size="lg"
+                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold gap-2"
+                onClick={() => promptUpgrade("Unlock the Trading Bot and all premium features.")}
+              >
+                <Crown className="h-5 w-5" />
+                Unlock with Premium
+              </Button>
+              <Button size="lg" variant="outline" asChild className="gap-2">
+                <a href="/api/login">
+                  Sign in to access
+                </a>
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Already have Premium? Make sure you're signed in with your Replit account.
+            </p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
