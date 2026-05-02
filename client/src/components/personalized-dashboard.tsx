@@ -64,7 +64,7 @@ export default function PersonalizedDashboard() {
   });
 
   const { data: allStocks = [] } = useQuery<StockWithInvestors[]>({
-    queryKey: ["/api/stocks/top"],
+    queryKey: ["/api/stocks/trending"],
     staleTime: 5 * 60 * 1000,
   });
 
@@ -77,9 +77,14 @@ export default function PersonalizedDashboard() {
   ]);
 
   // Recommended = top stocks in same sectors, not already watchlisted or held
+  // Fall back to top stocks by investor count when no sectors are known yet
   const heldSymbols = new Set([...positions.map(p => p.symbol), ...watchlist.map(w => w.symbol)]);
-  const recommendations = allStocks
-    .filter(s => watchedSectors.has(s.sector) && !heldSymbols.has(s.symbol))
+  const notHeld = allStocks.filter(s => !heldSymbols.has(s.symbol));
+  const recommendations = (
+    watchedSectors.size > 0
+      ? notHeld.filter(s => watchedSectors.has(s.sector))
+      : notHeld
+  )
     .sort((a, b) => b.investorCount - a.investorCount)
     .slice(0, 4);
 
@@ -283,7 +288,7 @@ export default function PersonalizedDashboard() {
             ) : (
               <>
                 <p className="text-[10px] text-muted-foreground pb-1">
-                  Based on sectors you follow
+                  {watchedSectors.size > 0 ? "Based on sectors you follow" : "Top picks by legendary investor consensus"}
                 </p>
                 {recommendations.map(s => {
                   const up = s.isPositive;
