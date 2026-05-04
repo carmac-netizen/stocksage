@@ -13,6 +13,7 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
   const { data: allInvestors, isLoading } = useQuery<InvestorWithActivities[]>({
     queryKey: ["/api/investors/featured"],
     staleTime: 5 * 60 * 1000,
+    refetchInterval: 10 * 60 * 1000,
   });
 
   const investors = allInvestors?.filter((inv) => {

@@ -32,7 +32,8 @@ function applyFilters(stocks: StockWithInvestors[], searchQuery = "", filters: D
 export default function TopStockPicks({ searchQuery = "", filters = {} }: Props) {
   const { data: allStocks, isLoading } = useQuery<StockWithInvestors[]>({
     queryKey: ["/api/stocks/top"],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const stocks = allStocks ? applyFilters(allStocks, searchQuery, filters) : undefined;

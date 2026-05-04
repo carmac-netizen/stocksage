@@ -24,7 +24,8 @@ interface Props {
 export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props) {
   const { data: allStocks, isLoading } = useQuery<StockWithInvestors[]>({
     queryKey: ["/api/stocks/trending"],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
   const { isWatchlisted, toggleWatchlist } = useInvestorProfile();
 

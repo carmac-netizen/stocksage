@@ -16,8 +16,9 @@ export default function WatchlistPage() {
   const { isPremium, promptUpgrade } = usePremium();
 
   const { data: allStocks } = useQuery<StockWithInvestors[]>({
-    queryKey: ["/api/stocks/top"],
-    staleTime: 5 * 60 * 1000,
+    queryKey: ["/api/stocks/trending"],
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const watchlistStocks = (allStocks ?? []).filter((s) =>

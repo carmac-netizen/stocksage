@@ -54,7 +54,8 @@ export default function PortfolioOverlap() {
 
   const { data: overlapData, isLoading } = useQuery<StockOverlap[]>({
     queryKey: ["/api/stocks/overlap"],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const visibleRows = isPremium ? overlapData : overlapData?.slice(0, 3);

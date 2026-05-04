@@ -65,7 +65,8 @@ export default function PersonalizedDashboard() {
 
   const { data: allStocks = [] } = useQuery<StockWithInvestors[]>({
     queryKey: ["/api/stocks/trending"],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const watchlistStocks = allStocks.filter(s => watchlist.some(w => w.symbol === s.symbol));

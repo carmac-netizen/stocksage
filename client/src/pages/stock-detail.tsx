@@ -43,6 +43,8 @@ export default function StockDetail() {
   const { data: stock, isLoading, error } = useQuery<Stock>({
     queryKey: ["/api/stocks", symbol],
     enabled: !!symbol,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const { data: positions = [] } = useQuery<AlpacaPosition[]>({

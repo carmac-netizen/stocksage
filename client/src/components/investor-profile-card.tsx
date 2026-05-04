@@ -30,8 +30,9 @@ export default function InvestorProfileCard() {
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
 
   const { data: topStocks } = useQuery<StockWithInvestors[]>({
-    queryKey: ["/api/stocks/top"],
-    staleTime: 5 * 60 * 1000,
+    queryKey: ["/api/stocks/trending"],
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
   });
 
   const watchlistFull = !isPremium && watchlist.length >= FREE_WATCHLIST_LIMIT;
