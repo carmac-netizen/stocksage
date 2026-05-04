@@ -99,17 +99,16 @@ interface AlpacaPosition {
   current_price: string;
 }
 
-interface BotTrade {
+interface AlpacaOrder {
   id: string;
   symbol: string;
   side: string;
-  qty: string;
-  price: string | null;
+  filled_qty: string | null;
+  notional: string | null;
+  filled_avg_price: string | null;
   status: string;
-  reason: string | null;
-  score: number | null;
-  paper: boolean;
-  createdAt: string;
+  created_at: string;
+  filled_at: string | null;
 }
 
 interface RefreshStatus {
@@ -256,8 +255,8 @@ export default function TradingBotPage() {
     refetchInterval: 30000,
   });
 
-  const { data: trades = [] } = useQuery<BotTrade[]>({
-    queryKey: ["/api/bot/trades"],
+  const { data: trades = [] } = useQuery<AlpacaOrder[]>({
+    queryKey: ["/api/bot/orders"],
     refetchInterval: 30000,
   });
 
@@ -322,7 +321,7 @@ export default function TradingBotPage() {
     onSuccess: (data) => {
       toast({ title: "Scan complete", description: data.message });
       queryClient.invalidateQueries({ queryKey: ["/api/bot/status"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bot/trades"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bot/orders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/bot/positions"] });
     },
     onError: (err: any) => {
@@ -944,7 +943,9 @@ export default function TradingBotPage() {
               <Activity className="h-5 w-5 text-primary" />
               Recent Bot Trades
             </CardTitle>
-            <CardDescription>The last 100 trades executed by the bot</CardDescription>
+            <CardDescription>
+              Live orders from your {config?.paper ? "paper" : "live"} Alpaca account — refreshes every 30 s
+            </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -954,18 +955,17 @@ export default function TradingBotPage() {
                     <th className="text-left p-3">Time</th>
                     <th className="text-left p-3">Symbol</th>
                     <th className="text-center p-3">Side</th>
-                    <th className="text-right p-3">Qty</th>
-                    <th className="text-right p-3">Price</th>
-                    <th className="text-center p-3">Score</th>
+                    <th className="text-right p-3">Filled Qty</th>
+                    <th className="text-right p-3">Avg Price</th>
+                    <th className="text-right p-3">Notional</th>
                     <th className="text-left p-3">Status</th>
-                    <th className="text-left p-3 hidden lg:table-cell">Reason</th>
                   </tr>
                 </thead>
                 <tbody>
                   {trades.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="text-center p-6 text-muted-foreground">
-                        No trades yet
+                      <td colSpan={7} className="text-center p-6 text-muted-foreground">
+                        No orders yet
                       </td>
                     </tr>
                   )}
@@ -973,10 +973,9 @@ export default function TradingBotPage() {
                     <tr
                       key={t.id}
                       className="border-b border-border/50 hover:bg-muted/20"
-                      data-testid={`trade-row-${t.id}`}
                     >
                       <td className="p-3 text-xs text-muted-foreground">
-                        {new Date(t.createdAt).toLocaleString()}
+                        {new Date(t.filled_at ?? t.created_at).toLocaleString()}
                       </td>
                       <td className="p-3 font-bold">{t.symbol}</td>
                       <td className="p-3 text-center">
@@ -990,12 +989,23 @@ export default function TradingBotPage() {
                           </Badge>
                         )}
                       </td>
-                      <td className="p-3 text-right font-mono">{t.qty}</td>
-                      <td className="p-3 text-right font-mono">{t.price ? fmtMoney(t.price) : "—"}</td>
-                      <td className="p-3 text-center text-xs">{t.score ?? "—"}</td>
-                      <td className="p-3 text-xs capitalize">{t.status}</td>
-                      <td className="p-3 text-xs text-muted-foreground hidden lg:table-cell max-w-[280px] truncate">
-                        {t.reason}
+                      <td className="p-3 text-right font-mono">
+                        {t.filled_qty ? Number(t.filled_qty).toFixed(6).replace(/\.?0+$/, "") : "—"}
+                      </td>
+                      <td className="p-3 text-right font-mono">
+                        {t.filled_avg_price ? fmtMoney(t.filled_avg_price) : "—"}
+                      </td>
+                      <td className="p-3 text-right font-mono">
+                        {t.notional ? fmtMoney(t.notional) : "—"}
+                      </td>
+                      <td className="p-3">
+                        <span className={`text-xs capitalize px-1.5 py-0.5 rounded font-medium ${
+                          t.status === "filled" ? "bg-emerald-950/50 text-emerald-400" :
+                          t.status === "canceled" ? "bg-red-950/50 text-red-400" :
+                          "bg-muted text-muted-foreground"
+                        }`}>
+                          {t.status}
+                        </span>
                       </td>
                     </tr>
                   ))}
