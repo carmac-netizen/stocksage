@@ -43,16 +43,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stocks endpoints
+  /** Overlay live price + daily change % onto a list of stocks from the snapshot API */
+  async function overlaySnapshots<T extends { symbol: string; price: string; change: string; isPositive: boolean }>(
+    items: T[]
+  ): Promise<T[]> {
+    const symbols = items.map((s) => s.symbol);
+    const snaps = await alpaca.getLatestSnapshots(symbols).catch(() => ({} as Record<string, alpaca.StockSnapshot>));
+    return items.map((s) => {
+      const snap = snaps[s.symbol];
+      if (!snap) return s;
+      return { ...s, price: String(snap.price), change: snap.change, isPositive: snap.isPositive };
+    });
+  }
+
   app.get("/api/stocks", async (_req, res) => {
     try {
       const stocksList = await storage.getStocks();
-      const symbols = stocksList.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = stocksList.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
-      }));
-      res.json(enriched);
+      res.json(await overlaySnapshots(stocksList as any));
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stocks" });
     }
@@ -61,13 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/top", async (_req, res) => {
     try {
       const topStocks = await storage.getTopStocks();
-      const symbols = topStocks.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = topStocks.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
-      }));
-      res.json(enriched);
+      res.json(await overlaySnapshots(topStocks));
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch top stocks" });
     }
@@ -76,13 +77,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/trending", async (_req, res) => {
     try {
       const trendingStocks = await storage.getTrendingStocks();
-      const symbols = trendingStocks.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = trendingStocks.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
-      }));
-      res.json(enriched);
+      res.json(await overlaySnapshots(trendingStocks));
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch trending stocks" });
     }
@@ -92,13 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/overlap", async (_req, res) => {
     try {
       const overlap = await storage.getStockOverlap();
-      const symbols = overlap.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = overlap.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
-      }));
-      res.json(enriched);
+      res.json(await overlaySnapshots(overlap as any));
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stock overlap data" });
     }
@@ -113,11 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stock) {
         return res.status(404).json({ message: "Stock not found" });
       }
-      const livePrices = await alpaca.getLatestPrices([stock.symbol]).catch(() => ({} as Record<string, number>));
-      const enriched = {
-        ...stock,
-        price: livePrices[stock.symbol] !== undefined ? String(livePrices[stock.symbol]) : stock.price,
-      };
+      const [enriched] = await overlaySnapshots([stock as any]);
       res.json(enriched);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stock" });
@@ -132,13 +117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Query parameter 'q' is required" });
       }
       const results = await storage.searchStocks(query);
-      const symbols = results.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = results.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? String(livePrices[s.symbol]) : s.price,
-      }));
-      res.json(enriched);
+      res.json(await overlaySnapshots(results));
     } catch (error) {
       res.status(500).json({ message: "Failed to search stocks" });
     }
@@ -194,17 +173,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       const validHoldings = enriched.filter(Boolean) as Array<{ stock: Awaited<ReturnType<typeof storage.getStock>> & {} } & typeof holdingsList[0]>;
 
-      // Overlay live prices
+      // Overlay live prices + daily change %
       const symbols = validHoldings.map((h) => h.stock!.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
+      const snaps = await alpaca.getLatestSnapshots(symbols).catch(() => ({} as Record<string, alpaca.StockSnapshot>));
 
-      const result = validHoldings.map((h) => ({
-        ...h,
-        stock: {
-          ...h.stock!,
-          price: livePrices[h.stock!.symbol] !== undefined ? String(livePrices[h.stock!.symbol]) : h.stock!.price,
-        },
-      }));
+      const result = validHoldings.map((h) => {
+        const snap = snaps[h.stock!.symbol];
+        return {
+          ...h,
+          stock: snap
+            ? { ...h.stock!, price: String(snap.price), change: snap.change, isPositive: snap.isPositive }
+            : h.stock!,
+        };
+      });
 
       res.json({ investor, holdings: result, activities });
     } catch (error: any) {
@@ -373,13 +354,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ]);
       const signals = generateSignals(stocksList, activities, config.buyThreshold, config.sellThreshold);
 
-      // Overlay live prices from Alpaca Data API (silently falls back to DB price on error)
+      // Overlay live prices + daily change % from Alpaca snapshot API
       const symbols = signals.map((s) => s.symbol);
-      const livePrices = await alpaca.getLatestPrices(symbols).catch(() => ({} as Record<string, number>));
-      const enriched = signals.map((s) => ({
-        ...s,
-        price: livePrices[s.symbol] !== undefined ? livePrices[s.symbol] : s.price,
-      }));
+      const snaps = await alpaca.getLatestSnapshots(symbols).catch(() => ({} as Record<string, alpaca.StockSnapshot>));
+      const enriched = signals.map((s) => {
+        const snap = snaps[s.symbol];
+        return snap ? { ...s, price: snap.price, change: snap.change, isPositive: snap.isPositive } : s;
+      });
 
       res.json(enriched);
     } catch (error: any) {

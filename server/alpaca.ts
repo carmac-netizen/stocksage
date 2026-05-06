@@ -157,12 +157,19 @@ export interface AlpacaActivity {
 
 const DATA_BASE = "https://data.alpaca.markets";
 
+export interface StockSnapshot {
+  price: number;
+  change: string;      // e.g. "+2.34%"
+  isPositive: boolean;
+}
+
 /**
- * Fetch latest market prices for a list of symbols via Alpaca Market Data API.
- * Returns a map of symbol → latest trade price (or ask price as fallback).
+ * Fetch latest market prices + daily change % for a list of symbols.
+ * Returns a map of symbol → { price, change, isPositive }.
+ * Uses Alpaca snapshot endpoint which includes prevDailyBar for change calculation.
  * Uses whichever API keys are available (live preferred, then paper).
  */
-export async function getLatestPrices(symbols: string[]): Promise<Record<string, number>> {
+export async function getLatestSnapshots(symbols: string[]): Promise<Record<string, StockSnapshot>> {
   if (!symbols.length) return {};
 
   const apiKey =
@@ -174,9 +181,8 @@ export async function getLatestPrices(symbols: string[]): Promise<Record<string,
 
   if (!apiKey || !apiSecret) return {};
 
-  const prices: Record<string, number> = {};
+  const snapshots: Record<string, StockSnapshot> = {};
 
-  // Batch in chunks of 50 to stay within URL length limits
   const CHUNK = 50;
   for (let i = 0; i < symbols.length; i += CHUNK) {
     const chunk = symbols.slice(i, i + CHUNK);
@@ -195,20 +201,39 @@ export async function getLatestPrices(symbols: string[]): Promise<Record<string,
       for (const sym of chunk) {
         const snap = data[sym];
         if (!snap) continue;
-        // Prefer latest trade price; fall back to ask price from latest quote
         const price =
           snap.latestTrade?.p ??
           snap.latestQuote?.ap ??
           snap.minuteBar?.c ??
           null;
-        if (price !== null && price > 0) prices[sym] = price;
+        if (price === null || price <= 0) continue;
+
+        // Compute daily change from previous session close
+        const prevClose: number | null = snap.prevDailyBar?.c ?? null;
+        let change = "0.00%";
+        let isPositive = true;
+        if (prevClose && prevClose > 0) {
+          const pct = ((price - prevClose) / prevClose) * 100;
+          isPositive = pct >= 0;
+          change = `${isPositive ? "+" : ""}${pct.toFixed(2)}%`;
+        }
+
+        snapshots[sym] = { price, change, isPositive };
       }
     } catch {
-      // silently continue — stale DB price will be used as fallback
+      // silently continue — stale DB values used as fallback
     }
   }
 
-  return prices;
+  return snapshots;
+}
+
+/**
+ * Fetch latest market prices only (legacy helper — prefer getLatestSnapshots).
+ */
+export async function getLatestPrices(symbols: string[]): Promise<Record<string, number>> {
+  const snaps = await getLatestSnapshots(symbols);
+  return Object.fromEntries(Object.entries(snaps).map(([sym, s]) => [sym, s.price]));
 }
 
 /**
