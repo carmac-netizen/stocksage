@@ -83,6 +83,11 @@ export const botConfig = pgTable("bot_config", {
   autoInvestDeposits: boolean("auto_invest_deposits").notNull().default(false),
   lastDepositCheckAt: timestamp("last_deposit_check_at"),
   lastScanAt: timestamp("last_scan_at"),
+  // Volatility/momentum allocation: % of position slots reserved for pure price-action plays
+  // 0 = all consensus-driven, 100 = all momentum. Default 30%.
+  volatilityAllocationPct: decimal("volatility_allocation_pct", { precision: 5, scale: 2 }).notNull().default("30.00"),
+  // Minimum absolute daily move (%) required to qualify as a momentum play
+  volatilityMinMovePct: decimal("volatility_min_move_pct", { precision: 5, scale: 2 }).notNull().default("2.00"),
   // Copied investor strategy: when set, bot only buys stocks held by this investor
   copiedInvestorId: text("copied_investor_id"),
   copiedInvestorName: text("copied_investor_name"),

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import * as alpaca from "./alpaca";
-import { generateSignals } from "./trading-strategy";
+import { generateSignals, assignBuckets } from "./trading-strategy";
 import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
 import { runBacktest } from "./backtest";
 import { getRefreshStatus, runRefreshNow } from "./data-refresh";
@@ -270,6 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "stopLossPct", "takeProfitPct", "useTrailingStop", "maxDailyLossUsd",
         "orderSizeMode", "orderSizeUsd",
         "autoInvestDeposits",
+        "volatilityAllocationPct", "volatilityMinMovePct",
         "copiedInvestorId", "copiedInvestorName",
       ] as const;
       const patch: Record<string, any> = {};
@@ -352,15 +353,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getTrendingStocks(),
         storage.getRecentActivities(),
       ]);
-      const signals = generateSignals(stocksList, activities, config.buyThreshold, config.sellThreshold);
 
-      // Overlay live prices + daily change % from Alpaca snapshot API
-      const symbols = signals.map((s) => s.symbol);
+      // Overlay live prices + daily change % first so volatility scoring is accurate
+      const symbols = stocksList.map((s) => s.symbol);
       const snaps = await alpaca.getLatestSnapshots(symbols).catch(() => ({} as Record<string, alpaca.StockSnapshot>));
-      const enriched = signals.map((s) => {
+      const liveStocks = stocksList.map((s) => {
         const snap = snaps[s.symbol];
-        return snap ? { ...s, price: snap.price, change: snap.change, isPositive: snap.isPositive } : s;
+        return snap ? { ...s, price: String(snap.price), change: snap.change, isPositive: snap.isPositive } : s;
       });
+
+      const baseSignals = generateSignals(liveStocks, activities, config.buyThreshold, config.sellThreshold);
+
+      // Apply bucket split so UI can display MOMENTUM vs consensus BUY
+      const volatilityAllocationPct = parseFloat(String(config.volatilityAllocationPct ?? "30")) || 0;
+      const volatilityMinMovePct    = parseFloat(String(config.volatilityMinMovePct    ?? "2"))  || 2;
+      const totalSlots = config.maxPositions;
+      const momentumSlots = Math.round(totalSlots * (volatilityAllocationPct / 100));
+      const consensusSlots = totalSlots - momentumSlots;
+      const enriched = assignBuckets(baseSignals, consensusSlots, momentumSlots, volatilityMinMovePct, config.sellThreshold);
 
       res.json(enriched);
     } catch (error: any) {

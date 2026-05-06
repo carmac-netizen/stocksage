@@ -1,5 +1,5 @@
 import * as alpaca from "./alpaca";
-import { generateSignals, type StockSignal } from "./trading-strategy";
+import { generateSignals, assignBuckets, type StockSignal } from "./trading-strategy";
 import { storage } from "./storage";
 
 interface BotRuntimeState {
@@ -133,18 +133,35 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     storage.getRecentActivities(),
   ]);
 
+  // Overlay live prices + daily change % so volatility scoring uses real data
+  const symbols = stocksList.map((s) => s.symbol);
+  const snaps = await alpaca.getLatestSnapshots(symbols).catch(() => ({} as Record<string, alpaca.StockSnapshot>));
+  const liveStocks = stocksList.map((s) => {
+    const snap = snaps[s.symbol];
+    return snap ? { ...s, price: String(snap.price), change: snap.change, isPositive: snap.isPositive } : s;
+  });
+
   // If a copied investor strategy is active, restrict the universe to their holdings only
-  let filteredStocks = stocksList;
+  let filteredStocks = liveStocks;
   if (config.copiedInvestorId) {
     const investorHoldings = await storage.getHoldingsByInvestor(config.copiedInvestorId);
     const allowedStockIds = new Set(investorHoldings.map((h) => h.stockId));
-    const filtered = stocksList.filter((s) => allowedStockIds.has(s.id));
-    // Only apply filter if it actually narrows the list (guard against empty holdings)
+    const filtered = liveStocks.filter((s) => allowedStockIds.has(s.id));
     if (filtered.length > 0) filteredStocks = filtered;
     console.log(`[bot] strategy copy (${config.copiedInvestorName}): universe narrowed to ${filteredStocks.length} stocks`);
   }
 
-  const signals = generateSignals(filteredStocks, activities, config.buyThreshold, config.sellThreshold);
+  const volatilityAllocationPct = parseFloat(String(config.volatilityAllocationPct ?? "30")) || 0;
+  const volatilityMinMovePct    = parseFloat(String(config.volatilityMinMovePct    ?? "2"))  || 2;
+  const baseSignals = generateSignals(filteredStocks, activities, config.buyThreshold, config.sellThreshold);
+
+  // Split available slots between consensus and momentum buckets
+  const totalSlots = config.maxPositions;
+  const momentumSlots = Math.round(totalSlots * (volatilityAllocationPct / 100));
+  const consensusSlots = totalSlots - momentumSlots;
+  const signals = assignBuckets(baseSignals, consensusSlots, momentumSlots, volatilityMinMovePct, config.sellThreshold);
+
+  console.log(`[bot] buckets: ${consensusSlots} consensus / ${momentumSlots} momentum (volatility ≥ ${volatilityMinMovePct}% daily move)`);
 
   if (!clock.is_open) {
     const msg = `Market closed. Next open: ${new Date(clock.next_open).toLocaleString()}`;
@@ -217,16 +234,23 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     }
   }
 
-  // BUY: take new positions for BUY signals up to max position cap
-  // Recompute held set (some may have just exited)
+  // BUY: fill consensus then momentum buckets
   const stillHeld = new Set(positions.map((p) => p.symbol).filter((s) => !exits.find((e) => e.symbol === s)));
   const heldCount = stillHeld.size;
   let availableSlots = Math.max(0, config.maxPositions - heldCount);
-  const buyCandidates = signals.filter((s) => s.signal === "BUY" && !stillHeld.has(s.symbol));
+
+  // Ordered buy candidates: consensus picks first (sorted by score), then momentum picks (sorted by volatilityScore)
+  const consensusBuys = signals
+    .filter((s) => s.bucket === "consensus" && !stillHeld.has(s.symbol))
+    .sort((a, b) => b.score - a.score);
+  const momentumBuys = signals
+    .filter((s) => s.bucket === "momentum" && !stillHeld.has(s.symbol))
+    .sort((a, b) => b.volatilityScore - a.volatilityScore);
+  const buyCandidates = [...consensusBuys, ...momentumBuys];
 
   if (dailyLossLimitHit) {
     errors.push(`Daily loss limit hit ($${maxDailyLossUsd.toFixed(2)}). Today's P&L: $${dailyPnl.toFixed(2)}. No new buys until tomorrow.`);
-    availableSlots = 0; // block all buys
+    availableSlots = 0;
   }
 
   for (const sig of buyCandidates) {
@@ -237,9 +261,9 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
     try {
       let orderQtyLabel: string;
       let order;
+      const bucketTag = sig.bucket === "momentum" ? "MOMENTUM" : "BUY";
 
       if (useDollarSizing) {
-        // Dollar/notional mode: Alpaca handles fractional shares automatically
         const notional = Math.min(orderSizeUsd, buyingPower * 0.95);
         if (notional < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
         orderQtyLabel = `$${notional.toFixed(2)} notional`;
@@ -251,7 +275,6 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
           time_in_force: "day",
         });
       } else {
-        // Percent-of-equity mode: whole shares only
         const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
         const qty = Math.floor(orderValue / price);
         if (qty < 1) { errors.push(`Buy ${sig.symbol}: order value $${orderValue.toFixed(2)} too small for 1 share at $${price.toFixed(2)}`); continue; }
@@ -273,11 +296,10 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
         orderType: "market",
         status: order.status,
         alpacaOrderId: order.id,
-        reason: `BUY signal (score: ${sig.score}): ${sig.reason}`,
+        reason: `${bucketTag} signal (score: ${sig.score}): ${sig.reason}`,
         score: sig.score,
         paper: config.paper,
       });
-      // Initialize trailing stop peak at entry price
       state.positionPeaks.set(sig.symbol, price);
       trades++;
       availableSlots--;

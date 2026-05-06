@@ -39,6 +39,8 @@ interface BotConfig {
   orderSizeMode: "pct" | "dollars";
   orderSizeUsd: string;
   autoInvestDeposits: boolean;
+  volatilityAllocationPct: string;
+  volatilityMinMovePct: string;
   lastScanAt: string | null;
   copiedInvestorId: string | null;
   copiedInvestorName: string | null;
@@ -76,8 +78,12 @@ interface Signal {
   name: string;
   sector: string;
   price: string;
+  change: string;
+  isPositive: boolean;
   score: number;
-  signal: "BUY" | "SELL" | "HOLD";
+  volatilityScore: number;
+  signal: "BUY" | "SELL" | "HOLD" | "MOMENTUM";
+  bucket: "consensus" | "momentum" | "none";
   reason: string;
   investorCount: number;
   breakdown: {
@@ -86,6 +92,7 @@ interface Signal {
     recentActivity: number;
     geoOpportunity: number;
     priceAction: number;
+    volatility: number;
   };
 }
 
@@ -179,11 +186,18 @@ const fmtTime = (s: string | null | undefined) => {
   return new Date(s).toLocaleString();
 };
 
-function SignalBadge({ signal }: { signal: "BUY" | "SELL" | "HOLD" }) {
-  if (signal === "BUY") {
+function SignalBadge({ signal, bucket }: { signal: "BUY" | "SELL" | "HOLD" | "MOMENTUM"; bucket?: "consensus" | "momentum" | "none" }) {
+  if (signal === "BUY" || bucket === "consensus") {
     return (
       <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 hover:bg-emerald-950/60">
         BUY
+      </Badge>
+    );
+  }
+  if (bucket === "momentum") {
+    return (
+      <Badge className="bg-orange-950/60 text-orange-400 border border-orange-800/50 hover:bg-orange-950/60">
+        MOMENTUM
       </Badge>
     );
   }
@@ -295,6 +309,8 @@ export default function TradingBotPage() {
         orderSizeMode: status.config.orderSizeMode ?? "pct",
         orderSizeUsd: status.config.orderSizeUsd ?? "500",
         autoInvestDeposits: status.config.autoInvestDeposits ?? false,
+        volatilityAllocationPct: status.config.volatilityAllocationPct ?? "30",
+        volatilityMinMovePct: status.config.volatilityMinMovePct ?? "2",
       });
     }
   }, [status?.config]);
@@ -869,7 +885,7 @@ export default function TradingBotPage() {
                           </span>
                         </td>
                         <td className="p-3 text-center">
-                          <SignalBadge signal={s.signal} />
+                          <SignalBadge signal={s.signal} bucket={s.bucket} />
                         </td>
                         <td className="p-3 text-xs text-muted-foreground hidden md:table-cell max-w-[260px]">
                           {s.reason}
@@ -1302,6 +1318,100 @@ export default function TradingBotPage() {
                       Live mode: deposits will be detected and invested on the next scheduled scan.
                     </p>
                   )}
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* ── Volatility / Momentum Allocation ── */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-orange-400" />
+                <h3 className="text-sm font-semibold">Price Action &amp; Volatility Allocation</h3>
+                <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-orange-950/40 border border-orange-800/40 text-orange-400">
+                  {Number(form.volatilityAllocationPct ?? 30).toFixed(0)}% momentum
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Reserves a share of your position slots for pure momentum plays — stocks making the largest intraday moves regardless of investor consensus. The rest go to consensus-driven BUY signals as usual.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label>Volatility allocation</Label>
+                  {/* Visual split bar */}
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="text-violet-400 font-medium">
+                      {(100 - Number(form.volatilityAllocationPct ?? 30)).toFixed(0)}% consensus
+                    </span>
+                    <div className="flex-1 h-2.5 rounded-full overflow-hidden bg-muted flex">
+                      <div
+                        className="bg-violet-600 transition-all"
+                        style={{ width: `${100 - Number(form.volatilityAllocationPct ?? 30)}%` }}
+                      />
+                      <div
+                        className="bg-orange-500 transition-all"
+                        style={{ width: `${Number(form.volatilityAllocationPct ?? 30)}%` }}
+                      />
+                    </div>
+                    <span className="text-orange-400 font-medium">
+                      {Number(form.volatilityAllocationPct ?? 30).toFixed(0)}% momentum
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Number(form.volatilityAllocationPct ?? 30)}
+                    onChange={(e) => setForm({ ...form, volatilityAllocationPct: e.target.value })}
+                    className="w-full accent-orange-500"
+                  />
+                  <div className="flex justify-between text-[10px] text-muted-foreground">
+                    <span>0% (all consensus)</span>
+                    <span>50/50 split</span>
+                    <span>100% (all momentum)</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    With {config?.maxPositions ?? form.maxPositions ?? 5} max positions: <strong className="text-violet-400">{Math.round((config?.maxPositions ?? Number(form.maxPositions) ?? 5) * (1 - Number(form.volatilityAllocationPct ?? 30) / 100))} consensus</strong> + <strong className="text-orange-400">{Math.round((config?.maxPositions ?? Number(form.maxPositions) ?? 5) * (Number(form.volatilityAllocationPct ?? 30) / 100))} momentum</strong> slots.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="volatilityMinMovePct">Min daily move to qualify (%)</Label>
+                  <div className="relative">
+                    <Input
+                      id="volatilityMinMovePct"
+                      type="number"
+                      min={0.5}
+                      max={20}
+                      step={0.5}
+                      value={form.volatilityMinMovePct ?? "2"}
+                      onChange={(e) => setForm({ ...form, volatilityMinMovePct: e.target.value })}
+                      className="pr-8"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    A stock must move at least this much today (in either direction) to be considered for the momentum bucket. Default 2%. Higher values = only catching big movers.
+                  </p>
+                  <div className="mt-2 grid grid-cols-3 gap-1">
+                    {[["Conservative", "1%", "1"], ["Balanced", "2%", "2"], ["Aggressive", "5%", "5"]].map(([label, pct, val]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setForm({ ...form, volatilityMinMovePct: val })}
+                        className={`text-[10px] py-1 rounded border transition-colors ${
+                          String(form.volatilityMinMovePct) === val
+                            ? "bg-orange-950/50 border-orange-700/50 text-orange-400"
+                            : "bg-muted/30 border-border text-muted-foreground hover:border-orange-700/30"
+                        }`}
+                      >
+                        {label} {pct}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
