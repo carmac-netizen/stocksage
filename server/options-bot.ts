@@ -124,6 +124,8 @@ export async function runOptionsScan(): Promise<{
   const phase   = strategy.detectPhase(equity);
   state.currentPhase = phase.id;
 
+  const MIN_EQUITY_TO_TRADE = 2100;
+
   if (!clock.is_open) {
     const msg = `Market closed. Next open: ${new Date(clock.next_open).toLocaleString()}`;
     state.lastScanAt = new Date();
@@ -156,6 +158,16 @@ export async function runOptionsScan(): Promise<{
   }
 
   // ── ENTRY PASS: scan for new spread opportunities ──────────────────────────
+  // Block new entries until minimum equity threshold is reached
+  if (equity < MIN_EQUITY_TO_TRADE) {
+    const needed = MIN_EQUITY_TO_TRADE - equity;
+    const msg = `Equity $${equity.toFixed(2)} below $${MIN_EQUITY_TO_TRADE} minimum — no new entries (need $${needed.toFixed(2)} more). Exits still active.`;
+    state.lastScanAt = new Date();
+    state.lastScanResult = msg;
+    state.lastError = null;
+    return { tradesOpened: 0, tradesClosed: closed, message: msg, phase: phase.id };
+  }
+
   // How many spreads are we currently running?
   const stillOpen = await getOpenOptionsTrades();
   const maxSpreads = Math.max(1, Math.floor(phase.utilizationPct * 5)); // max concurrent spreads
