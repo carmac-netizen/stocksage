@@ -10,6 +10,7 @@ import InvestorInsights from "@/components/investor-insights";
 import GeopoliticalRisk from "@/components/geopolitical-risk";
 import InvestorProfileCard from "@/components/investor-profile-card";
 import PortfolioOverlap from "@/components/portfolio-overlap";
+import BotProgressSummary from "@/components/bot-progress-summary";
 import Footer from "@/components/footer";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -46,6 +47,7 @@ export default function Dashboard() {
           </div>
         )}
 
+        <BotProgressSummary />
         <TopStockPicks searchQuery={searchQuery} filters={filters} />
         <FeaturedInvestors investorFilter={filters.investor} searchQuery={searchQuery} />
         <InvestorInsights />
