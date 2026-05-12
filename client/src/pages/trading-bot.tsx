@@ -167,6 +167,57 @@ interface BacktestResult {
   };
 }
 
+interface OptionsTrade {
+  id: string;
+  underlying: string;
+  spreadType: string;
+  shortPutOsi: string;
+  longPutOsi: string;
+  shortCallOsi: string | null;
+  longCallOsi: string | null;
+  qty: number;
+  creditCollected: string | null;
+  debitToClose: string | null;
+  spreadWidth: string | null;
+  maxLoss: string | null;
+  expirationDate: string;
+  status: string;
+  closeReason: string | null;
+  pnl: string | null;
+  phase: number;
+  dteAtEntry: number | null;
+  deltaAtEntry: string | null;
+  ivRankAtEntry: string | null;
+  paper: boolean;
+  createdAt: string;
+  closedAt: string | null;
+}
+
+interface PhaseInfo {
+  id: number;
+  name: string;
+  label: string;
+  deltaTarget: number;
+  utilizationPct: number;
+  instruments: string[];
+  spreadWidthUsd: number;
+  description: string;
+}
+
+interface OptionsStatus {
+  runtime: {
+    running: boolean;
+    lastScanAt: string | null;
+    lastScanResult: string | null;
+    lastError: string | null;
+    currentPhase: number;
+  };
+  phase: PhaseInfo;
+  openTrades: OptionsTrade[];
+  recentTrades: OptionsTrade[];
+  equity: number;
+}
+
 const fmtMoney = (v: string | number | null | undefined) => {
   if (v === null || v === undefined) return "—";
   const n = typeof v === "string" ? parseFloat(v) : v;
@@ -378,6 +429,39 @@ export default function TradingBotPage() {
     onError: (err: any) => {
       toast({ title: "Backtest failed", description: err.message, variant: "destructive" });
     },
+  });
+
+  // ── Options Bot state & queries ──────────────────────────────────────────────
+  const { data: optionsStatus, isLoading: optionsLoading } = useQuery<OptionsStatus>({
+    queryKey: ["/api/options/status"],
+    refetchInterval: 30000,
+  });
+
+  const startOptionsMutation = useMutation({
+    mutationFn: async () => { const r = await apiRequest("POST", "/api/options/start", {}); return r.json(); },
+    onSuccess: () => {
+      toast({ title: "Options bot started" });
+      queryClient.invalidateQueries({ queryKey: ["/api/options/status"] });
+    },
+    onError: (e: any) => toast({ title: "Start failed", description: e.message, variant: "destructive" }),
+  });
+
+  const stopOptionsMutation = useMutation({
+    mutationFn: async () => { const r = await apiRequest("POST", "/api/options/stop", {}); return r.json(); },
+    onSuccess: () => {
+      toast({ title: "Options bot stopped" });
+      queryClient.invalidateQueries({ queryKey: ["/api/options/status"] });
+    },
+    onError: (e: any) => toast({ title: "Stop failed", description: e.message, variant: "destructive" }),
+  });
+
+  const scanOptionsMutation = useMutation({
+    mutationFn: async () => { const r = await apiRequest("POST", "/api/options/scan", {}); return r.json(); },
+    onSuccess: (data) => {
+      toast({ title: "Options scan complete", description: data.message });
+      queryClient.invalidateQueries({ queryKey: ["/api/options/status"] });
+    },
+    onError: (e: any) => toast({ title: "Scan failed", description: e.message, variant: "destructive" }),
   });
 
   const config = status?.config;
@@ -1979,6 +2063,265 @@ export default function TradingBotPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+        {/* ── OPTIONS BOT ─────────────────────────────────────────────── */}
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Zap className="w-5 h-5 text-purple-400" />
+              Options Credit Spread Bot
+              <Badge className="ml-2 bg-purple-950/60 text-purple-300 border border-purple-700/50 text-xs">PHASE-SHIFT MODEL</Badge>
+            </CardTitle>
+            <CardDescription>
+              Automated credit spread &amp; iron condor harvesting. Sells time decay (theta) during high IV Rank periods.
+              Adjusts delta, sizing, and instruments automatically as account equity grows through 4 phases.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+
+            {/* Phase indicator */}
+            {optionsStatus && (
+              <div className="grid grid-cols-4 gap-2">
+                {[1,2,3,4].map((p) => {
+                  const labels = ["< $25k", "$25k – $100k", "$100k – $500k", "> $500k"];
+                  const names  = ["Launch", "Accelerate", "Professional", "Comfort"];
+                  const deltas = ["0.35Δ", "0.25Δ", "0.15Δ", "0.10Δ"];
+                  const current = optionsStatus.phase.id === p;
+                  return (
+                    <div key={p} className={`rounded-lg p-3 border text-center transition-all ${
+                      current
+                        ? "bg-purple-950/60 border-purple-500/60 shadow shadow-purple-500/20"
+                        : "bg-muted/30 border-border opacity-50"
+                    }`}>
+                      <div className="text-xs text-muted-foreground font-medium mb-1">Phase {p}</div>
+                      <div className={`text-sm font-bold ${current ? "text-purple-300" : "text-foreground"}`}>{names[p-1]}</div>
+                      <div className="text-xs text-muted-foreground mt-1">{labels[p-1]}</div>
+                      <div className={`text-xs mt-1 font-mono font-semibold ${current ? "text-purple-400" : "text-muted-foreground"}`}>{deltas[p-1]}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Current phase details */}
+            {optionsStatus?.phase && (
+              <div className="bg-purple-950/20 border border-purple-800/40 rounded-lg p-4 text-sm space-y-1">
+                <div className="font-semibold text-purple-300 flex items-center gap-2">
+                  <Activity className="w-4 h-4" />
+                  {optionsStatus.phase.label} — Active
+                </div>
+                <p className="text-muted-foreground">{optionsStatus.phase.description}</p>
+                <div className="flex flex-wrap gap-3 mt-2 text-xs">
+                  <span className="text-muted-foreground">Utilization: <span className="text-foreground font-semibold">{Math.round(optionsStatus.phase.utilizationPct * 100)}%</span></span>
+                  <span className="text-muted-foreground">Spread width: <span className="text-foreground font-semibold">${optionsStatus.phase.spreadWidthUsd}</span></span>
+                  <span className="text-muted-foreground">Instruments: <span className="text-foreground font-semibold">{optionsStatus.phase.instruments.join(", ")}</span></span>
+                </div>
+              </div>
+            )}
+
+            {/* Controls */}
+            <div className="flex flex-wrap gap-3 items-center">
+              {optionsStatus?.runtime.running ? (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => stopOptionsMutation.mutate()}
+                  disabled={stopOptionsMutation.isPending}
+                >
+                  <Pause className="w-4 h-4 mr-2" />
+                  Stop Options Bot
+                </Button>
+              ) : (
+                <Button
+                  className="bg-purple-700 hover:bg-purple-600 text-white"
+                  size="sm"
+                  onClick={() => startOptionsMutation.mutate()}
+                  disabled={startOptionsMutation.isPending}
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  Start Options Bot
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => scanOptionsMutation.mutate()}
+                disabled={scanOptionsMutation.isPending}
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${scanOptionsMutation.isPending ? "animate-spin" : ""}`} />
+                Manual Scan
+              </Button>
+              {optionsStatus?.runtime.running && (
+                <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50">
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse" />
+                  Running
+                </Badge>
+              )}
+            </div>
+
+            {/* Last scan info */}
+            {optionsStatus?.runtime.lastScanResult && (
+              <div className="bg-muted/30 rounded p-3 text-xs text-muted-foreground">
+                <span className="text-foreground font-medium">Last scan: </span>{optionsStatus.runtime.lastScanResult}
+                {optionsStatus.runtime.lastScanAt && (
+                  <span className="ml-2 opacity-60">· {new Date(optionsStatus.runtime.lastScanAt).toLocaleTimeString()}</span>
+                )}
+              </div>
+            )}
+            {optionsStatus?.runtime.lastError && (
+              <div className="bg-red-950/30 border border-red-800/40 rounded p-3 text-xs text-red-400">
+                <AlertTriangle className="w-3 h-3 inline mr-1" />
+                {optionsStatus.runtime.lastError}
+              </div>
+            )}
+
+            {/* Open spreads table */}
+            {optionsStatus && optionsStatus.openTrades.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold mb-2 text-foreground">Open Spreads</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="text-left py-2 pr-3">Underlying</th>
+                        <th className="text-left py-2 pr-3">Type</th>
+                        <th className="text-left py-2 pr-3">Expiry</th>
+                        <th className="text-right py-2 pr-3">DTE entry</th>
+                        <th className="text-right py-2 pr-3">Delta</th>
+                        <th className="text-right py-2 pr-3">Credit</th>
+                        <th className="text-right py-2 pr-3">Max Loss</th>
+                        <th className="text-right py-2 pr-3">IV Rank</th>
+                        <th className="text-left py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {optionsStatus.openTrades.map((t) => (
+                        <tr key={t.id} className="border-b border-border/50 hover:bg-muted/20">
+                          <td className="py-2 pr-3 font-semibold text-foreground">{t.underlying}</td>
+                          <td className="py-2 pr-3">
+                            <Badge className={`text-xs ${
+                              t.spreadType === "iron_condor"
+                                ? "bg-purple-950/60 text-purple-300 border-purple-700/50"
+                                : t.spreadType === "put_credit"
+                                ? "bg-emerald-950/60 text-emerald-300 border-emerald-700/50"
+                                : "bg-red-950/60 text-red-300 border-red-700/50"
+                            } border`}>
+                              {t.spreadType === "iron_condor" ? "IC" : t.spreadType === "put_credit" ? "PCS" : "CCS"}
+                            </Badge>
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-muted-foreground">{t.expirationDate}</td>
+                          <td className="py-2 pr-3 text-right text-muted-foreground">{t.dteAtEntry ?? "—"}</td>
+                          <td className="py-2 pr-3 text-right font-mono">{t.deltaAtEntry ? parseFloat(t.deltaAtEntry).toFixed(2) : "—"}</td>
+                          <td className="py-2 pr-3 text-right text-emerald-400 font-semibold">
+                            {t.creditCollected ? `$${parseFloat(t.creditCollected).toFixed(2)}` : "—"}
+                          </td>
+                          <td className="py-2 pr-3 text-right text-red-400">
+                            {t.maxLoss ? `$${parseFloat(t.maxLoss).toFixed(2)}` : "—"}
+                          </td>
+                          <td className="py-2 pr-3 text-right">
+                            {t.ivRankAtEntry != null ? (
+                              <span className={`font-semibold ${parseFloat(t.ivRankAtEntry) >= 70 ? "text-red-400" : parseFloat(t.ivRankAtEntry) >= 50 ? "text-amber-400" : "text-muted-foreground"}`}>
+                                {parseFloat(t.ivRankAtEntry).toFixed(0)}
+                              </span>
+                            ) : <span className="text-muted-foreground text-xs">building…</span>}
+                          </td>
+                          <td className="py-2">
+                            <Badge className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 text-xs">OPEN</Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Recent closed trades */}
+            {optionsStatus && optionsStatus.recentTrades.filter((t) => t.status !== "open").length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold mb-2 text-foreground">Recent Closed Trades</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="text-left py-2 pr-3">Underlying</th>
+                        <th className="text-left py-2 pr-3">Type</th>
+                        <th className="text-right py-2 pr-3">Credit</th>
+                        <th className="text-right py-2 pr-3">P&L</th>
+                        <th className="text-left py-2 pr-3">Exit reason</th>
+                        <th className="text-left py-2">Closed</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {optionsStatus.recentTrades.filter((t) => t.status !== "open").slice(0, 10).map((t) => {
+                        const pnl = t.pnl ? parseFloat(t.pnl) : null;
+                        return (
+                          <tr key={t.id} className="border-b border-border/50 hover:bg-muted/20">
+                            <td className="py-2 pr-3 font-semibold">{t.underlying}</td>
+                            <td className="py-2 pr-3 text-muted-foreground">{t.spreadType === "iron_condor" ? "IC" : t.spreadType === "put_credit" ? "PCS" : "CCS"}</td>
+                            <td className="py-2 pr-3 text-right text-emerald-400">
+                              {t.creditCollected ? `$${parseFloat(t.creditCollected).toFixed(2)}` : "—"}
+                            </td>
+                            <td className={`py-2 pr-3 text-right font-semibold ${pnl === null ? "text-muted-foreground" : pnl >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                              {pnl === null ? "—" : `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`}
+                            </td>
+                            <td className="py-2 pr-3 text-muted-foreground max-w-[200px] truncate">
+                              <Badge className={`text-xs border ${
+                                t.status === "closed_profit" ? "bg-emerald-950/60 text-emerald-400 border-emerald-800/50" :
+                                t.status === "closed_loss"   ? "bg-red-950/60 text-red-400 border-red-800/50" :
+                                "bg-amber-950/60 text-amber-400 border-amber-800/50"
+                              }`}>
+                                {t.status === "closed_profit" ? "50% profit" : t.status === "closed_loss" ? "2× stop" : "21 DTE"}
+                              </Badge>
+                            </td>
+                            <td className="py-2 text-muted-foreground">{t.closedAt ? new Date(t.closedAt).toLocaleDateString() : "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Empty state */}
+            {optionsStatus && optionsStatus.openTrades.length === 0 && optionsStatus.recentTrades.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                <Zap className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p>No options trades yet.</p>
+                <p className="text-xs mt-1">Start the bot or run a manual scan. The bot will open spreads when IV Rank &gt; 50 during market hours.</p>
+              </div>
+            )}
+
+            {/* Strategy explainer */}
+            <div className="bg-muted/20 border border-border rounded-lg p-4 space-y-3 text-xs text-muted-foreground">
+              <div className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <Shield className="w-4 h-4 text-purple-400" />
+                Risk Rules (always active)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-background/60 rounded p-3">
+                  <div className="text-emerald-400 font-semibold mb-1">50% Profit Target</div>
+                  Close when spread debit = 50% of credit collected. Lock in half the premium early.
+                </div>
+                <div className="bg-background/60 rounded p-3">
+                  <div className="text-red-400 font-semibold mb-1">2× Stop-Loss</div>
+                  Close when cost to close = 2× premium collected. Hard stop, no exceptions.
+                </div>
+                <div className="bg-background/60 rounded p-3">
+                  <div className="text-amber-400 font-semibold mb-1">21 DTE Hard Exit</div>
+                  Close all spreads at 21 days to expiration. Avoids gamma risk in final weeks.
+                </div>
+              </div>
+              <p className="text-xs">
+                <span className="text-foreground font-medium">IV Rank requirement:</span> Bot only enters when IV Rank ≥ 50 (high volatility environment). IV history is built automatically over time — initially proceeds with caution until 30+ daily readings are available per symbol.
+              </p>
+              <p className="text-xs">
+                <span className="text-foreground font-medium">Black Swan guard:</span> No new positions if underlying moves &gt;8% intraday (Phase 1) or &gt;12% (Phase 2+). Earnings blackout window applies automatically.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
       <Footer />
     </div>

@@ -94,6 +94,59 @@ export const botConfig = pgTable("bot_config", {
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
 
+// ─── Options trading tables ───────────────────────────────────────────────────
+
+/**
+ * Tracks every credit spread / iron condor opened by the options bot.
+ * One row per spread at open; updated in-place when closed.
+ */
+export const optionsTrades = pgTable("options_trades", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  underlying: text("underlying").notNull(),
+  spreadType: varchar("spread_type", { length: 20 }).notNull(), // "put_credit" | "call_credit" | "iron_condor"
+  // Put leg OSI symbols
+  shortPutOsi: text("short_put_osi").notNull(),
+  longPutOsi: text("long_put_osi").notNull(),
+  // Call leg OSI symbols (iron condor only)
+  shortCallOsi: text("short_call_osi"),
+  longCallOsi: text("long_call_osi"),
+  qty: integer("qty").notNull().default(1),
+  creditCollected: decimal("credit_collected", { precision: 10, scale: 4 }),
+  debitToClose: decimal("debit_to_close", { precision: 10, scale: 4 }),
+  spreadWidth: decimal("spread_width", { precision: 10, scale: 2 }),     // e.g. 5.00 for a $5-wide spread
+  maxLoss: decimal("max_loss", { precision: 10, scale: 4 }),              // (spread_width - credit) × qty × 100
+  expirationDate: text("expiration_date").notNull(),                       // YYYY-MM-DD
+  status: varchar("status", { length: 20 }).notNull().default("open"),    // open|closed_profit|closed_loss|closed_dte|closed_manual
+  closeReason: text("close_reason"),
+  pnl: decimal("pnl", { precision: 10, scale: 4 }),
+  phase: integer("phase").notNull().default(1),
+  dteAtEntry: integer("dte_at_entry"),
+  deltaAtEntry: decimal("delta_at_entry", { precision: 5, scale: 4 }),
+  ivRankAtEntry: decimal("iv_rank_at_entry", { precision: 5, scale: 2 }),
+  paper: boolean("paper").notNull().default(true),
+  alpacaOrderId: text("alpaca_order_id"),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  closedAt: timestamp("closed_at"),
+});
+
+/**
+ * Daily IV readings per underlying — used to compute IV Rank over a rolling 252-day window
+ * without needing an external data provider.
+ */
+export const ivHistory = pgTable("iv_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  symbol: text("symbol").notNull(),
+  iv: decimal("iv", { precision: 8, scale: 6 }).notNull(),   // e.g. 0.452 = 45.2%
+  recordedAt: timestamp("recorded_at").default(sql`now()`),
+});
+
+export const insertOptionsTradeSchema = createInsertSchema(optionsTrades).omit({ id: true, createdAt: true });
+export const insertIvHistorySchema = createInsertSchema(ivHistory).omit({ id: true, recordedAt: true });
+
+export type OptionsTrade = typeof optionsTrades.$inferSelect;
+export type InsertOptionsTrade = z.infer<typeof insertOptionsTradeSchema>;
+export type IvHistory = typeof ivHistory.$inferSelect;
+
 // ─── Insert schemas ───────────────────────────────────────────────────────────
 export const insertInvestorSchema = createInsertSchema(investors).omit({ id: true, createdAt: true });
 export const insertStockSchema = createInsertSchema(stocks).omit({ id: true, createdAt: true });

@@ -4,6 +4,11 @@ import { storage } from "./storage";
 import * as alpaca from "./alpaca";
 import { generateSignals, assignBuckets } from "./trading-strategy";
 import { runScan, startBot, stopBot, getRuntimeState } from "./bot";
+import { runOptionsScan, startOptionsBot, stopOptionsBot, getOptionsRuntimeState } from "./options-bot";
+import { PHASES, detectPhase } from "./options-strategy";
+import { optionsTrades } from "@shared/schema";
+import { db } from "./db";
+import { desc, eq } from "drizzle-orm";
 import { runBacktest } from "./backtest";
 import { getRefreshStatus, runRefreshNow } from "./data-refresh";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
@@ -420,6 +425,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Backtest failed" });
+    }
+  });
+
+  // ── Options Bot Routes ──────────────────────────────────────────────────────
+
+  app.get("/api/options/status", async (_req, res) => {
+    try {
+      const config  = await storage.getBotConfig();
+      const account = await alpaca.getAccount(config.paper).catch(() => null);
+      const equity  = account ? parseFloat(account.equity) : 0;
+      const phase   = detectPhase(equity);
+      const runtime = getOptionsRuntimeState();
+
+      const openTrades = await db
+        .select()
+        .from(optionsTrades)
+        .where(eq(optionsTrades.status, "open"))
+        .orderBy(desc(optionsTrades.createdAt));
+
+      const recentTrades = await db
+        .select()
+        .from(optionsTrades)
+        .orderBy(desc(optionsTrades.createdAt))
+        .limit(20);
+
+      res.json({ runtime, phase, phases: PHASES, openTrades, recentTrades, equity });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch options status" });
+    }
+  });
+
+  app.post("/api/options/start", async (_req, res) => {
+    try {
+      const config = await storage.getBotConfig();
+      startOptionsBot(config.scanIntervalMins);
+      res.json({ message: "Options bot started" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/options/stop", async (_req, res) => {
+    stopOptionsBot();
+    res.json({ message: "Options bot stopped" });
+  });
+
+  app.post("/api/options/scan", async (_req, res) => {
+    try {
+      const result = await runOptionsScan();
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Options scan failed" });
     }
   });
 
