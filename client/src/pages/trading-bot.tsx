@@ -1210,7 +1210,7 @@ export default function TradingBotPage() {
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Each new buy is capped at this % of total account equity. Uses whole shares only — the bot skips if it can't afford at least 1 share.
+                      Each new buy spends exactly this % of account equity using fractional shares — no trade is ever skipped due to share price.
                     </p>
                   </>
                 )}

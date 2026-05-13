@@ -291,28 +291,16 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
       } else {
         const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
         if (orderValue < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
-        const qty = Math.floor(orderValue / price);
-        if (qty >= 1) {
-          // Enough for at least one whole share
-          orderQtyLabel = String(qty);
-          order = await alpaca.placeOrder(config.paper, {
-            symbol: sig.symbol,
-            qty: String(qty),
-            side: "buy",
-            type: "market",
-            time_in_force: "day",
-          });
-        } else {
-          // Can't afford a full share — use notional (fractional) order for the same dollar value
-          orderQtyLabel = `$${orderValue.toFixed(2)} notional (fractional)`;
-          order = await alpaca.placeOrder(config.paper, {
-            symbol: sig.symbol,
-            notional: orderValue.toFixed(2),
-            side: "buy",
-            type: "market",
-            time_in_force: "day",
-          });
-        }
+        // Use notional order so Alpaca fills the exact percentage slice using
+        // fractional shares — no position is skipped due to share price.
+        orderQtyLabel = `$${orderValue.toFixed(2)} notional`;
+        order = await alpaca.placeOrder(config.paper, {
+          symbol: sig.symbol,
+          notional: orderValue.toFixed(2),
+          side: "buy",
+          type: "market",
+          time_in_force: "day",
+        });
       }
 
       await storage.createBotTrade({
