@@ -264,16 +264,30 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
       const bucketTag = sig.bucket === "momentum" ? "MOMENTUM" : "BUY";
 
       if (useDollarSizing) {
-        const notional = Math.min(orderSizeUsd, buyingPower * 0.95);
-        if (notional < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
-        orderQtyLabel = `$${notional.toFixed(2)} notional`;
-        order = await alpaca.placeOrder(config.paper, {
-          symbol: sig.symbol,
-          notional: notional.toFixed(2),
-          side: "buy",
-          type: "market",
-          time_in_force: "day",
-        });
+        const budget = Math.min(orderSizeUsd, buyingPower * 0.95);
+        if (budget < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
+        const wholeShares = Math.floor(budget / price);
+        if (wholeShares >= 1) {
+          // Enough budget for at least one whole share — use qty to avoid fractional fills
+          orderQtyLabel = String(wholeShares);
+          order = await alpaca.placeOrder(config.paper, {
+            symbol: sig.symbol,
+            qty: String(wholeShares),
+            side: "buy",
+            type: "market",
+            time_in_force: "day",
+          });
+        } else {
+          // Stock price exceeds the entire budget — fractional is the only option
+          orderQtyLabel = `$${budget.toFixed(2)} notional (fractional)`;
+          order = await alpaca.placeOrder(config.paper, {
+            symbol: sig.symbol,
+            notional: budget.toFixed(2),
+            side: "buy",
+            type: "market",
+            time_in_force: "day",
+          });
+        }
       } else {
         const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
         if (orderValue < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
