@@ -428,13 +428,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ── Options API debug probe ────────────────────────────────────────────────
+  app.get("/api/options/debug-chain", async (req, res) => {
+    const symbol = String(req.query.symbol || "NVDA");
+    const key    = process.env.ALPACA_LIVE_API_KEY || process.env.ALPACA_API_KEY;
+    const secret = process.env.ALPACA_LIVE_API_SECRET || process.env.ALPACA_API_SECRET;
+    const headers = { "APCA-API-KEY-ID": key!, "APCA-API-SECRET-KEY": secret! };
+    const today = new Date();
+    const lo = new Date(today.getTime() + 25 * 86400000).toISOString().slice(0, 10);
+    const hi = new Date(today.getTime() + 50 * 86400000).toISOString().slice(0, 10);
+
+    const urls: Record<string, string> = {
+      v1beta1_with_dates:  `https://data.alpaca.markets/v1beta1/options/contracts?underlying_symbols=${symbol}&expiration_date_gte=${lo}&expiration_date_lte=${hi}&limit=5`,
+      v1beta1_no_dates:    `https://data.alpaca.markets/v1beta1/options/contracts?underlying_symbols=${symbol}&limit=5`,
+      v2_with_dates:       `https://data.alpaca.markets/v2/options/contracts?underlying_symbols=${symbol}&expiration_date_gte=${lo}&expiration_date_lte=${hi}&limit=5`,
+    };
+    const results: Record<string, any> = {};
+    for (const [name, url] of Object.entries(urls)) {
+      try {
+        const r = await fetch(url, { headers });
+        const body = await r.text();
+        results[name] = { status: r.status, body: body.slice(0, 400) };
+      } catch (e: any) { results[name] = { error: e.message }; }
+    }
+    res.json(results);
+  });
+
   // ── Options Bot Routes ──────────────────────────────────────────────────────
 
   app.get("/api/options/status", async (_req, res) => {
     try {
-      const config  = await storage.getBotConfig();
-      const account = await alpaca.getAccount(config.paper).catch(() => null);
-      const equity  = account ? parseFloat(account.equity) : 0;
+      const config = await storage.getBotConfig();
+      const [paperAccount, liveAccount] = await Promise.all([
+        alpaca.getAccount(config.paper).catch(() => null),
+        alpaca.getAccount(false).catch(() => null),
+      ]);
+      // Use live equity for phase gating — paper accounts start with a fake $100k
+      const equity = liveAccount
+        ? parseFloat(liveAccount.equity)
+        : paperAccount ? parseFloat(paperAccount.equity) : 0;
       const phase   = detectPhase(equity);
       const runtime = getOptionsRuntimeState();
 

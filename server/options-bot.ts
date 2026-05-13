@@ -116,13 +116,19 @@ export async function runOptionsScan(): Promise<{
     return { tradesOpened: 0, tradesClosed: 0, message: "Alpaca keys not configured", phase: 1 };
   }
 
-  const [clock, account] = await Promise.all([
+  const [clock, account, liveAccount] = await Promise.all([
     alpaca.getClock(config.paper),
     alpaca.getAccount(config.paper),
+    // Always fetch live account equity for phase detection — paper accounts start
+    // with a fake $100k which would incorrectly trigger Phase 3/4.
+    alpaca.getAccount(false).catch(() => null),
   ]);
 
-  const equity  = parseFloat(account.equity);
-  const phase   = strategy.detectPhase(equity);
+  // Use live equity for phase gating; fall back to paper equity if live unavailable
+  const liveEquity  = liveAccount ? parseFloat(liveAccount.equity) : null;
+  const paperEquity = parseFloat(account.equity);
+  const equity      = liveEquity ?? paperEquity;
+  const phase       = strategy.detectPhase(equity);
   state.currentPhase = phase.id;
 
   const MIN_EQUITY_TO_TRADE = 2100;
