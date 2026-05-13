@@ -31,7 +31,8 @@ const state: OptionsRuntimeState = {
 };
 
 export function getOptionsRuntimeState() {
-  return { ...state };
+  const { intervalId: _drop, ...rest } = state;
+  return rest;
 }
 
 // ─── IV History helpers ────────────────────────────────────────────────────────
