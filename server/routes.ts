@@ -302,20 +302,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bot/trades", async (_req, res) => {
+  app.get("/api/bot/trades", async (req, res) => {
     try {
-      res.json(await storage.getBotTrades(100));
+      const paper = req.query.paper !== undefined ? req.query.paper === "true" : undefined;
+      res.json(await storage.getBotTrades(100, paper));
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
   });
 
-  app.get("/api/bot/positions", async (_req, res) => {
+  app.get("/api/bot/positions", async (req, res) => {
     try {
       const config = await storage.getBotConfig();
       if (!alpaca.isConfigured()) return res.json([]);
+      const usePaper = req.query.paper !== undefined ? req.query.paper === "true" : config.paper;
       try {
-        const positions = await alpaca.getPositions(config.paper);
+        const positions = await alpaca.getPositions(usePaper);
         res.json(positions);
       } catch (alpacaErr: any) {
         res.json([]);
@@ -325,12 +327,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bot/account", async (_req, res) => {
+  app.get("/api/bot/account", async (req, res) => {
     try {
       const config = await storage.getBotConfig();
       if (!alpaca.isConfigured()) return res.json(null);
+      const usePaper = req.query.paper !== undefined ? req.query.paper === "true" : config.paper;
       try {
-        const account = await alpaca.getAccount(config.paper);
+        const account = await alpaca.getAccount(usePaper);
         res.json(account);
       } catch {
         res.json(null);
@@ -340,11 +343,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bot/orders", async (_req, res) => {
+  app.get("/api/bot/orders", async (req, res) => {
     try {
       const config = await storage.getBotConfig();
       if (!alpaca.isConfigured()) return res.json([]);
-      const orders = await alpaca.getOrders(config.paper, 50);
+      const usePaper = req.query.paper !== undefined ? req.query.paper === "true" : config.paper;
+      const orders = await alpaca.getOrders(usePaper, 50);
       res.json(orders);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to fetch orders" });

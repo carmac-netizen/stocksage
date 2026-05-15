@@ -72,7 +72,7 @@ export interface IStorage {
   // Trading bot operations
   getBotConfig(): Promise<BotConfig>;
   upsertBotConfig(updates: Partial<BotConfig>): Promise<BotConfig>;
-  getBotTrades(limit?: number): Promise<BotTrade[]>;
+  getBotTrades(limit?: number, paper?: boolean): Promise<BotTrade[]>;
   createBotTrade(trade: InsertBotTrade): Promise<BotTrade>;
 }
 
@@ -439,7 +439,13 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getBotTrades(limit = 50): Promise<BotTrade[]> {
+  async getBotTrades(limit = 50, paper?: boolean): Promise<BotTrade[]> {
+    if (paper !== undefined) {
+      return db.select().from(botTrades)
+        .where(eq(botTrades.paper, paper))
+        .orderBy(desc(botTrades.createdAt))
+        .limit(limit);
+    }
     return db.select().from(botTrades).orderBy(desc(botTrades.createdAt)).limit(limit);
   }
 

@@ -304,6 +304,7 @@ export default function TradingBotPage() {
   const [backtestTakeProfit, setBacktestTakeProfit] = useState<string>("0");
   const [backtestUseTrailing, setBacktestUseTrailing] = useState<boolean>(false);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
+  const [viewMode, setViewMode] = useState<"live" | "paper">("live");
 
   const { data: status, isLoading: statusLoading } = useQuery<BotStatus>({
     queryKey: ["/api/bot/status"],
@@ -316,12 +317,22 @@ export default function TradingBotPage() {
   });
 
   const { data: positions = [] } = useQuery<AlpacaPosition[]>({
-    queryKey: ["/api/bot/positions"],
+    queryKey: [`/api/bot/positions?paper=${viewMode === "paper"}`],
     refetchInterval: 30000,
   });
 
   const { data: trades = [] } = useQuery<AlpacaOrder[]>({
-    queryKey: ["/api/bot/orders"],
+    queryKey: [`/api/bot/orders?paper=${viewMode === "paper"}`],
+    refetchInterval: 30000,
+  });
+
+  const { data: liveAccount } = useQuery<any>({
+    queryKey: ["/api/bot/account?paper=false"],
+    refetchInterval: 30000,
+  });
+
+  const { data: paperAccount } = useQuery<any>({
+    queryKey: ["/api/bot/account?paper=true"],
     refetchInterval: 30000,
   });
 
@@ -466,8 +477,9 @@ export default function TradingBotPage() {
 
   const config = status?.config;
   const runtime = status?.runtime;
-  const account = status?.account;
   const clock = status?.clock;
+  const viewAccount = viewMode === "live" ? liveAccount : paperAccount;
+  const account = viewAccount ?? status?.account;
 
   const handleToggleEnabled = (enabled: boolean) => {
     updateConfig.mutate({ enabled });
@@ -814,6 +826,41 @@ export default function TradingBotPage() {
           </CardContent>
         </Card>
 
+        {/* Live / Paper view toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-muted/20 rounded-xl border border-border">
+          <p className="text-xs text-muted-foreground">Showing data for:</p>
+          <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 w-fit">
+            <button
+              onClick={() => setViewMode("live")}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                viewMode === "live"
+                  ? "bg-red-950/70 text-red-300 border border-red-800/50 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className={`h-2 w-2 rounded-full ${viewMode === "live" ? "bg-red-400" : "bg-muted-foreground/30"}`} />
+              Live Account
+              {liveAccount && (
+                <span className="font-mono text-xs opacity-70">{fmtMoney(liveAccount.equity)}</span>
+              )}
+            </button>
+            <button
+              onClick={() => setViewMode("paper")}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                viewMode === "paper"
+                  ? "bg-blue-950/70 text-blue-300 border border-blue-800/50 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className={`h-2 w-2 rounded-full ${viewMode === "paper" ? "bg-blue-400" : "bg-muted-foreground/30"}`} />
+              Paper Account
+              {paperAccount && (
+                <span className="font-mono text-xs opacity-70">{fmtMoney(paperAccount.equity)}</span>
+              )}
+            </button>
+          </div>
+        </div>
+
         {/* Account overview */}
         {account && (() => {
           const dailyPnl = parseFloat(account.equity) - parseFloat(account.last_equity || account.equity);
@@ -990,7 +1037,7 @@ export default function TradingBotPage() {
               </CardTitle>
               <CardDescription>
                 {positions.length} position{positions.length === 1 ? "" : "s"} held in your{" "}
-                {config?.paper ? "paper" : "live"} account
+                <span className={viewMode === "live" ? "text-red-400" : "text-blue-400"}>{viewMode}</span> account
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -1044,7 +1091,7 @@ export default function TradingBotPage() {
               Recent Bot Trades
             </CardTitle>
             <CardDescription>
-              Live orders from your {config?.paper ? "paper" : "live"} Alpaca account — refreshes every 30 s
+              Orders from your <span className={viewMode === "live" ? "text-red-400" : "text-blue-400"}>{viewMode}</span> Alpaca account — refreshes every 30 s
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
