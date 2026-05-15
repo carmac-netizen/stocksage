@@ -519,6 +519,11 @@ export async function runRefreshNow(): Promise<{ ok: boolean; message: string }>
     state.lastRefreshAt = new Date();
     state.lastRefreshResult = result;
     console.log(`[data-refresh] completed at ${state.lastRefreshAt.toISOString()}`);
+    // Persist so the timestamp survives server restarts
+    await storage.upsertBotConfig({
+      lastDataRefreshAt: state.lastRefreshAt,
+      lastDataRefreshResult: result,
+    });
     return { ok: true, message: result };
   } catch (err: any) {
     state.lastError = err.message || String(err);
@@ -534,8 +539,22 @@ function shouldRunNow(): boolean {
   return Date.now() - state.lastRefreshAt.getTime() >= REFRESH_INTERVAL_MS;
 }
 
-export function startRefreshScheduler() {
+export async function startRefreshScheduler() {
   if (state.scheduledIntervalHandle) return;
+
+  // Restore persisted refresh timestamps from DB so "never refreshed" doesn't
+  // appear after a server restart when the user has already run a refresh.
+  try {
+    const saved = await storage.getBotConfig();
+    if (saved.lastDataRefreshAt) {
+      state.lastRefreshAt = new Date(saved.lastDataRefreshAt);
+      state.lastRefreshResult = saved.lastDataRefreshResult ?? null;
+      console.log(`[data-refresh] restored last refresh: ${state.lastRefreshAt.toISOString()}`);
+    }
+  } catch (err) {
+    console.warn("[data-refresh] could not restore persisted refresh state:", err);
+  }
+
   state.scheduledIntervalHandle = setInterval(() => {
     if (shouldRunNow()) {
       runRefreshNow().catch((err) => console.error("[data-refresh] scheduled run failed:", err));

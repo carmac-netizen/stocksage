@@ -70,6 +70,6 @@ app.use((req, res, next) => {
   }, () => {
     log(`serving on port ${port}`);
     bootBotIfEnabled().catch((err) => log(`bot boot error: ${err.message}`));
-    startRefreshScheduler();
+    startRefreshScheduler().catch((err) => log(`refresh scheduler boot error: ${err.message}`));
   });
 })();
