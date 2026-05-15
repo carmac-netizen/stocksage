@@ -8,7 +8,7 @@ import { runOptionsScan, startOptionsBot, stopOptionsBot, getOptionsRuntimeState
 import { PHASES, detectPhase } from "./options-strategy";
 import { optionsTrades } from "@shared/schema";
 import { db } from "./db";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { runBacktest } from "./backtest";
 import { getRefreshStatus, runRefreshNow } from "./data-refresh";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
@@ -460,7 +460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ── Options Bot Routes ──────────────────────────────────────────────────────
 
-  app.get("/api/options/status", async (_req, res) => {
+  app.get("/api/options/status", async (req, res) => {
     try {
       const config = await storage.getBotConfig();
       const [paperAccount, liveAccount] = await Promise.all([
@@ -474,15 +474,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const phase   = detectPhase(equity);
       const runtime = getOptionsRuntimeState();
 
+      // Filter trades by paper flag based on ?paper= query param (default: live = false)
+      const isPaper = req.query.paper === "true";
+
       const openTrades = await db
         .select()
         .from(optionsTrades)
-        .where(eq(optionsTrades.status, "open"))
+        .where(and(eq(optionsTrades.status, "open"), eq(optionsTrades.paper, isPaper)))
         .orderBy(desc(optionsTrades.createdAt));
 
       const recentTrades = await db
         .select()
         .from(optionsTrades)
+        .where(eq(optionsTrades.paper, isPaper))
         .orderBy(desc(optionsTrades.createdAt))
         .limit(20);
 

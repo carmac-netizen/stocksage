@@ -444,7 +444,12 @@ export default function TradingBotPage() {
 
   // ── Options Bot state & queries ──────────────────────────────────────────────
   const { data: optionsStatus, isLoading: optionsLoading } = useQuery<OptionsStatus>({
-    queryKey: ["/api/options/status"],
+    queryKey: ["/api/options/status", viewMode],
+    queryFn: async () => {
+      const r = await fetch(`/api/options/status?paper=${viewMode === "paper"}`);
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    },
     refetchInterval: 30000,
   });
 
