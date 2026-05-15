@@ -629,6 +629,59 @@ export default function TradingBotPage() {
           </div>
         </div>
 
+        {/* Live / Paper account selector — controls all data on this page */}
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setViewMode("live")}
+            className={`relative flex flex-col gap-1 p-4 rounded-xl border text-left transition-all ${
+              viewMode === "live"
+                ? "bg-red-950/40 border-red-700/60 shadow-md"
+                : "bg-muted/20 border-border hover:border-muted-foreground/40 hover:bg-muted/30"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full ${viewMode === "live" ? "bg-red-400 shadow-[0_0_6px_theme(colors.red.400)]" : "bg-muted-foreground/30"}`} />
+                <span className={`text-sm font-semibold ${viewMode === "live" ? "text-red-300" : "text-muted-foreground"}`}>Live Account</span>
+              </div>
+              {viewMode === "live" && (
+                <span className="text-xs bg-red-900/50 text-red-300 border border-red-700/50 px-2 py-0.5 rounded-full font-medium">Viewing</span>
+              )}
+            </div>
+            <div className={`text-xl font-bold font-mono ${viewMode === "live" ? "text-foreground" : "text-muted-foreground"}`}>
+              {liveAccount ? fmtMoney(liveAccount.equity) : "—"}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Buying power: {liveAccount ? fmtMoney(liveAccount.buying_power) : "—"}
+            </div>
+          </button>
+
+          <button
+            onClick={() => setViewMode("paper")}
+            className={`relative flex flex-col gap-1 p-4 rounded-xl border text-left transition-all ${
+              viewMode === "paper"
+                ? "bg-blue-950/40 border-blue-700/60 shadow-md"
+                : "bg-muted/20 border-border hover:border-muted-foreground/40 hover:bg-muted/30"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full ${viewMode === "paper" ? "bg-blue-400 shadow-[0_0_6px_theme(colors.blue.400)]" : "bg-muted-foreground/30"}`} />
+                <span className={`text-sm font-semibold ${viewMode === "paper" ? "text-blue-300" : "text-muted-foreground"}`}>Paper Account</span>
+              </div>
+              {viewMode === "paper" && (
+                <span className="text-xs bg-blue-900/50 text-blue-300 border border-blue-700/50 px-2 py-0.5 rounded-full font-medium">Viewing</span>
+              )}
+            </div>
+            <div className={`text-xl font-bold font-mono ${viewMode === "paper" ? "text-foreground" : "text-muted-foreground"}`}>
+              {paperAccount ? fmtMoney(paperAccount.equity) : "—"}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Buying power: {paperAccount ? fmtMoney(paperAccount.buying_power) : "—"}
+            </div>
+          </button>
+        </div>
+
         {/* Live trading warning */}
         {!config?.paper && (
           <Card className="bg-red-950/40 border-red-800/50">
@@ -825,41 +878,6 @@ export default function TradingBotPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Live / Paper view toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-muted/20 rounded-xl border border-border">
-          <p className="text-xs text-muted-foreground">Showing data for:</p>
-          <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 w-fit">
-            <button
-              onClick={() => setViewMode("live")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                viewMode === "live"
-                  ? "bg-red-950/70 text-red-300 border border-red-800/50 shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${viewMode === "live" ? "bg-red-400" : "bg-muted-foreground/30"}`} />
-              Live Account
-              {liveAccount && (
-                <span className="font-mono text-xs opacity-70">{fmtMoney(liveAccount.equity)}</span>
-              )}
-            </button>
-            <button
-              onClick={() => setViewMode("paper")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                viewMode === "paper"
-                  ? "bg-blue-950/70 text-blue-300 border border-blue-800/50 shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${viewMode === "paper" ? "bg-blue-400" : "bg-muted-foreground/30"}`} />
-              Paper Account
-              {paperAccount && (
-                <span className="font-mono text-xs opacity-70">{fmtMoney(paperAccount.equity)}</span>
-              )}
-            </button>
-          </div>
-        </div>
 
         {/* Account overview */}
         {account && (() => {
