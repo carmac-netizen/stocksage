@@ -15,8 +15,9 @@ import {
   Bot, Play, Pause, RefreshCw, AlertTriangle, TrendingUp, TrendingDown,
   Wallet, Activity, Target, Settings, ShieldAlert, CheckCircle2, CheckCircle, XCircle,
   Clock, DollarSign, LineChart, Trophy, AlertCircle, Database, OctagonX,
-  Crown, Lock, Zap, BarChart2, Shield,
+  Crown, Lock, Zap, BarChart2, Shield, ChevronDown, ChevronUp,
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -291,6 +292,7 @@ export default function TradingBotPage() {
   const { isPremium, promptUpgrade } = usePremium();
   const { toast } = useToast();
   const [showLiveConfirm, setShowLiveConfirm] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [liveConfirmText, setLiveConfirmText] = useState("");
 
   // Local form state (initialized from server config)
@@ -894,7 +896,7 @@ export default function TradingBotPage() {
           </CardContent>
         </Card>
 
-        {/* Account overview */}
+        {/* Account overview — compact inline stats */}
         {account && (() => {
           const dailyPnl = parseFloat(account.equity) - parseFloat(account.last_equity || account.equity);
           const maxDailyLoss = parseFloat(config?.maxDailyLossUsd ?? "0");
@@ -919,69 +921,30 @@ export default function TradingBotPage() {
                     <ShieldAlert className="h-5 w-5 text-orange-400 flex-shrink-0" />
                     <p className="text-sm text-orange-200">
                       <strong className="text-orange-400">Daily loss limit reached.</strong>{" "}
-                      Today's P&L is {fmtMoney(dailyPnl)}, which exceeds the ${maxDailyLoss.toFixed(2)} limit. No new buys until tomorrow.
+                      Today's P&L is {fmtMoney(dailyPnl)}, exceeds ${maxDailyLoss.toFixed(2)} limit. No new buys until tomorrow.
                     </p>
                   </CardContent>
                 </Card>
               )}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <Card className="bg-card border-border">
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      <Wallet className="h-3.5 w-3.5" /> Equity
-                    </div>
-                    <div className="text-xl font-bold">{fmtMoney(account.equity)}</div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-card border-border">
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      <DollarSign className="h-3.5 w-3.5" /> Buying Power
-                    </div>
-                    <div className="text-xl font-bold">{fmtMoney(account.buying_power)}</div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-card border-border">
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      <Target className="h-3.5 w-3.5" /> Long Market Value
-                    </div>
-                    <div className="text-xl font-bold">{fmtMoney(account.long_market_value)}</div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-card border-border">
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      {totalUnrealizedPL >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-                      Unrealized P&L
-                    </div>
-                    <div className={`text-xl font-bold ${totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                      {totalUnrealizedPL >= 0 ? "+" : ""}{fmtMoney(totalUnrealizedPL)}
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className={`border ${dailyLimitHit ? "bg-orange-950/30 border-orange-800/50" : "bg-card border-border"}`}>
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      <Activity className="h-3.5 w-3.5" /> Today's P&L
-                    </div>
-                    <div className={`text-xl font-bold ${dailyPnl >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                      {dailyPnl >= 0 ? "+" : ""}{fmtMoney(dailyPnl)}
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className={`border ${account.pattern_day_trader ? "bg-yellow-950/30 border-yellow-800/50" : "bg-card border-border"}`}>
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                      <AlertCircle className="h-3.5 w-3.5" /> Day Trades
-                    </div>
-                    <div className="text-xl font-bold">{account.daytrade_count ?? 0}<span className="text-xs text-muted-foreground font-normal">/5</span></div>
-                    {account.pattern_day_trader && (
-                      <div className="text-xs text-yellow-400 mt-0.5">PDT flag active</div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+              <Card className="bg-card border-border">
+                <CardContent className="py-3 px-4">
+                  <div className="grid grid-cols-3 md:grid-cols-6 divide-x divide-border">
+                    {[
+                      { icon: <Wallet className="h-3.5 w-3.5" />, label: "Equity", value: fmtMoney(account.equity), color: "" },
+                      { icon: <DollarSign className="h-3.5 w-3.5" />, label: "Buying Power", value: fmtMoney(account.buying_power), color: "" },
+                      { icon: <Target className="h-3.5 w-3.5" />, label: "Market Value", value: fmtMoney(account.long_market_value), color: "" },
+                      { icon: totalUnrealizedPL >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />, label: "Unrealized P&L", value: `${totalUnrealizedPL >= 0 ? "+" : ""}${fmtMoney(totalUnrealizedPL)}`, color: totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-red-400" },
+                      { icon: <Activity className="h-3.5 w-3.5" />, label: "Today's P&L", value: `${dailyPnl >= 0 ? "+" : ""}${fmtMoney(dailyPnl)}`, color: dailyPnl >= 0 ? "text-emerald-400" : "text-red-400" },
+                      { icon: <AlertCircle className="h-3.5 w-3.5" />, label: "Day Trades", value: `${account.daytrade_count ?? 0}/5${account.pattern_day_trader ? " ⚠" : ""}`, color: account.pattern_day_trader ? "text-yellow-400" : "" },
+                    ].map(({ icon, label, value, color }) => (
+                      <div key={label} className="px-4 first:pl-0 last:pr-0 py-1">
+                        <div className="flex items-center gap-1 text-muted-foreground text-xs mb-0.5">{icon} {label}</div>
+                        <div className={`text-base font-bold ${color}`}>{value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
             </>
           );
         })()}
@@ -990,15 +953,22 @@ export default function TradingBotPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="bg-card border-border lg:col-span-2">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Activity className="h-5 w-5 text-primary" />
-                Signal Scorecard
-              </CardTitle>
-              <CardDescription>
-                Stocks scored 0–100 using consensus, investor rarity, recent activity, and
-                geopolitical opportunity. Buy ≥ {config?.buyThreshold ?? 60}, Sell ≤{" "}
-                {config?.sellThreshold ?? 25}.
-              </CardDescription>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Activity className="h-5 w-5 text-primary" />
+                    Top BUY Signals
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Highest-scoring stocks above the BUY threshold ({config?.buyThreshold ?? 60}). SELL ≤ {config?.sellThreshold ?? 25}.
+                  </CardDescription>
+                </div>
+                {signals.length > 0 && (
+                  <Badge variant="outline" className="shrink-0 text-xs">
+                    {signals.filter(s => s.signal === "BUY").length} BUY · {signals.filter(s => s.signal === "SELL").length} SELL · {signals.filter(s => s.signal === "HOLD").length} HOLD
+                  </Badge>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -1006,7 +976,6 @@ export default function TradingBotPage() {
                   <thead className="text-xs uppercase text-muted-foreground border-b border-border">
                     <tr>
                       <th className="text-left p-3">Symbol</th>
-                      <th className="text-left p-3">Sector</th>
                       <th className="text-right p-3">Price</th>
                       <th className="text-center p-3">Score</th>
                       <th className="text-center p-3">Signal</th>
@@ -1016,12 +985,16 @@ export default function TradingBotPage() {
                   <tbody>
                     {signals.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="text-center p-6 text-muted-foreground">
-                          No signals yet
+                        <td colSpan={5} className="text-center p-6 text-muted-foreground">
+                          No signals yet — run a scan to generate signals
                         </td>
                       </tr>
                     )}
-                    {signals.map((s) => (
+                    {[...signals]
+                      .sort((a, b) => b.score - a.score)
+                      .filter(s => s.signal === "BUY")
+                      .slice(0, 5)
+                      .map((s) => (
                       <tr
                         key={s.symbol}
                         className="border-b border-border/50 hover:bg-muted/20 transition-colors"
@@ -1033,18 +1006,9 @@ export default function TradingBotPage() {
                             {s.name}
                           </div>
                         </td>
-                        <td className="p-3 text-muted-foreground text-xs">{s.sector}</td>
                         <td className="p-3 text-right font-mono">{fmtMoney(s.price)}</td>
                         <td className="p-3 text-center">
-                          <span
-                            className={`inline-block min-w-[48px] py-1 rounded text-xs font-bold ${
-                              s.score >= (config?.buyThreshold ?? 60)
-                                ? "bg-emerald-950/60 text-emerald-400"
-                                : s.score <= (config?.sellThreshold ?? 25)
-                                ? "bg-red-950/60 text-red-400"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
+                          <span className="inline-block min-w-[48px] py-1 rounded text-xs font-bold bg-emerald-950/60 text-emerald-400">
                             {s.score}
                           </span>
                         </td>
@@ -1056,6 +1020,13 @@ export default function TradingBotPage() {
                         </td>
                       </tr>
                     ))}
+                    {signals.filter(s => s.signal === "BUY").length === 0 && signals.length > 0 && (
+                      <tr>
+                        <td colSpan={5} className="text-center p-4 text-muted-foreground text-xs">
+                          No BUY signals at current threshold — try lowering the buy threshold in Settings
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1119,13 +1090,20 @@ export default function TradingBotPage() {
         {/* Recent Trades */}
         <Card className="bg-card border-border">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-primary" />
-              Recent Bot Trades
-            </CardTitle>
-            <CardDescription>
-              Orders from your <span className={viewMode === "live" ? "text-red-400" : "text-blue-400"}>{viewMode}</span> Alpaca account — refreshes every 30 s
-            </CardDescription>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="h-5 w-5 text-primary" />
+                  Recent Bot Trades
+                </CardTitle>
+                <CardDescription className="mt-1">
+                  Last 5 orders from your <span className={viewMode === "live" ? "text-red-400" : "text-blue-400"}>{viewMode}</span> account — refreshes every 30 s
+                </CardDescription>
+              </div>
+              {trades.length > 5 && (
+                <Badge variant="outline" className="shrink-0 text-xs">{trades.length} total</Badge>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -1149,7 +1127,7 @@ export default function TradingBotPage() {
                       </td>
                     </tr>
                   )}
-                  {trades.map((t) => (
+                  {trades.slice(0, 5).map((t) => (
                     <tr
                       key={t.id}
                       className="border-b border-border/50 hover:bg-muted/20"
@@ -1206,7 +1184,14 @@ export default function TradingBotPage() {
               Tune risk parameters and signal thresholds. Changes apply on next scan.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="pt-0 pb-0">
+            <Tabs defaultValue="core">
+              <TabsList className="w-full rounded-none border-b border-border bg-transparent h-10 p-0 justify-start gap-0">
+                <TabsTrigger value="core" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent h-10 px-5 text-sm">Core</TabsTrigger>
+                <TabsTrigger value="risk" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent h-10 px-5 text-sm">Risk Controls</TabsTrigger>
+                <TabsTrigger value="advanced" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent h-10 px-5 text-sm">Advanced</TabsTrigger>
+              </TabsList>
+              <TabsContent value="core" className="p-6 space-y-6 mt-0">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="maxPositions">Max concurrent positions</Label>
@@ -1350,16 +1335,19 @@ export default function TradingBotPage() {
                 </p>
               </div>
             </div>
+            <div className="flex justify-end">
+              <Button onClick={handleSaveSettings} disabled={updateConfig.isPending} data-testid="button-save-settings">Save Settings</Button>
+            </div>
+              </TabsContent>
 
-            <Separator />
-
+              <TabsContent value="risk" className="p-6 space-y-6 mt-0">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <ShieldAlert className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-semibold">Risk controls</h3>
               </div>
               <p className="text-xs text-muted-foreground mb-4">
-                Backtests showed the strategy bled through deep drawdowns (e.g. MSFT −19%) waiting for a SELL signal. These exits cut losses early.
+                These exits cut losses and lock in gains automatically — use backtesting to find the right values for your strategy.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1440,8 +1428,12 @@ export default function TradingBotPage() {
               </div>
             </div>
 
-            <Separator />
+            <div className="flex justify-end">
+              <Button onClick={handleSaveSettings} disabled={updateConfig.isPending}>Save Settings</Button>
+            </div>
+              </TabsContent>
 
+              <TabsContent value="advanced" className="p-6 space-y-6 mt-0">
             {/* ── Auto-invest deposits ── */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -1485,8 +1477,6 @@ export default function TradingBotPage() {
                 </div>
               </div>
             </div>
-
-            <Separator />
 
             {/* ── Volatility / Momentum Allocation ── */}
             <div className="space-y-4">
@@ -1580,8 +1570,6 @@ export default function TradingBotPage() {
               </div>
             </div>
 
-            <Separator />
-
             {/* ── Copied Investor Strategy ── */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -1638,8 +1626,6 @@ export default function TradingBotPage() {
               )}
             </div>
 
-            <Separator />
-
             <div className="flex justify-end">
               <Button
                 onClick={handleSaveSettings}
@@ -1649,8 +1635,25 @@ export default function TradingBotPage() {
                 Save Settings
               </Button>
             </div>
+              </TabsContent>
+            </Tabs>
           </CardContent>
         </Card>
+
+        {/* ── ADVANCED TOOLS (collapsible) ── */}
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3 group"
+          >
+            {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            <span className="font-medium">{showAdvanced ? "Hide" : "Show"} Advanced Tools</span>
+            <span className="text-xs opacity-60">— Data Refresh, Backtest, Strategy Explainer</span>
+          </button>
+
+          {showAdvanced && (
+            <div className="space-y-6">
 
         {/* ── DATA REFRESH SECTION ── */}
         <Card className="bg-card border-border" data-testid="refresh-card">
@@ -2084,6 +2087,10 @@ export default function TradingBotPage() {
             </p>
           </CardContent>
         </Card>
+
+            </div>
+          )}
+        </div>
       </main>
 
       {/* ── LIVE TRADING CONFIRMATION DIALOG ── */}
