@@ -587,137 +587,87 @@ function OpportunityPickCard({ pick }: { pick: OpportunityPick }) {
 }
 
 const RISK_ORDER: RiskLevel[] = ["critical", "high", "medium", "opportunity", "low"];
+const TOP_N = 5;
 
 export default function GeopoliticalRisk() {
-  const [activeFilter, setActiveFilter] = useState<GeopoliticalFactor["category"] | "all">("all");
+  const topFactors = GEOPOLITICAL_FACTORS
+    .sort((a, b) => RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel))
+    .slice(0, TOP_N);
+
+  const topPicks = OPPORTUNITY_PICKS
+    .filter((p) => p.confidence === "High")
+    .slice(0, TOP_N);
 
   const criticalCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "critical").length;
   const highCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "high").length;
   const opportunityCount = GEOPOLITICAL_FACTORS.filter((f) => f.riskLevel === "opportunity").length;
 
-  const filtered = GEOPOLITICAL_FACTORS
-    .filter((f) => activeFilter === "all" || f.category === activeFilter)
-    .sort((a, b) => RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel));
-
-  const categories: Array<GeopoliticalFactor["category"] | "all"> = [
-    "all", "conflict", "trade", "policy", "resource", "sanctions", "logistics",
-  ];
-
   return (
     <section className="mb-12">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
           <Globe className="h-6 w-6 text-primary" />
-          <h2 className="text-2xl font-bold text-foreground">Geopolitical Risk Intelligence</h2>
+          <div>
+            <h2 className="text-2xl font-bold text-foreground">Geopolitical Risk</h2>
+            <p className="text-xs text-muted-foreground">Top {TOP_N} risks + highest-conviction opportunities</p>
+          </div>
         </div>
         <Badge variant="outline" className="bg-danger/15 text-danger border-danger/30 text-xs font-medium">
-          Live Analysis · Mar 2026
+          Mar 2026
         </Badge>
       </div>
 
-      {/* Summary bar */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        <Card className="bg-red-950/50 border border-red-800/40">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-900/60 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5 text-red-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Critical Risks</p>
-                <p className="text-2xl font-bold text-foreground">{criticalCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-orange-950/50 border border-orange-800/40">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-900/60 rounded-lg flex items-center justify-center">
-                <Zap className="h-5 w-5 text-orange-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">High Risks</p>
-                <p className="text-2xl font-bold text-foreground">{highCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-blue-950/50 border border-blue-800/40">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-900/60 rounded-lg flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-blue-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Opportunities</p>
-                <p className="text-2xl font-bold text-foreground">{opportunityCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Compact summary row */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-red-950/40 border border-red-800/40">
+          <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
+          <div>
+            <p className="text-xs text-muted-foreground">Critical</p>
+            <p className="text-xl font-bold text-foreground">{criticalCount}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-orange-950/40 border border-orange-800/40">
+          <Zap className="h-4 w-4 text-orange-400 shrink-0" />
+          <div>
+            <p className="text-xs text-muted-foreground">High Risk</p>
+            <p className="text-xl font-bold text-foreground">{highCount}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-950/40 border border-blue-800/40">
+          <TrendingUp className="h-4 w-4 text-blue-400 shrink-0" />
+          <div>
+            <p className="text-xs text-muted-foreground">Opportunities</p>
+            <p className="text-xl font-bold text-foreground">{opportunityCount}</p>
+          </div>
+        </div>
       </div>
 
-      {/* Opportunity Picks */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-success/20 border border-success/30 rounded-lg flex items-center justify-center">
-              <Star className="h-4 w-4 text-success" />
-            </div>
-            <h3 className="text-xl font-bold text-foreground">Geopolitical Opportunity Picks</h3>
-          </div>
-          <span className="text-xs text-muted-foreground bg-muted rounded-full px-3 py-1">
-            {OPPORTUNITY_PICKS.length} stocks positioned to profit
-          </span>
+      {/* Top opportunity picks */}
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Star className="h-4 w-4 text-success" />
+          <h3 className="text-base font-bold text-foreground">Top {TOP_N} Opportunity Picks</h3>
+          <span className="text-xs text-muted-foreground ml-auto">High conviction only</span>
         </div>
-        <p className="text-sm text-muted-foreground mb-5">
-          Stocks with strong structural tailwinds driven directly by the geopolitical factors above — backed by institutional conviction and clear catalysts.
-        </p>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {OPPORTUNITY_PICKS.map((pick) => (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {topPicks.map((pick) => (
             <OpportunityPickCard key={pick.symbol} pick={pick} />
           ))}
         </div>
       </div>
 
-      {/* Sector exposure */}
-      <Card className="mb-8 bg-card border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg text-foreground">
-            <Landmark className="h-5 w-5 text-primary" />
-            Sector Geopolitical Exposure
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {SECTOR_EXPOSURES.map((s) => (
-              <SectorCard key={s.sector} exposure={s} />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Filter bar */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {categories.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={activeFilter === cat ? "default" : "outline"}
-            className="h-7 text-xs capitalize"
-            onClick={() => setActiveFilter(cat)}
-          >
-            {cat === "all" ? "All Factors" : CATEGORY_LABELS[cat as GeopoliticalFactor["category"]]}
-          </Button>
-        ))}
-      </div>
-
-      {/* Factor cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {filtered.map((factor) => (
-          <FactorCard key={factor.id} factor={factor} />
-        ))}
+      {/* Top risk factors */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <AlertTriangle className="h-4 w-4 text-danger" />
+          <h3 className="text-base font-bold text-foreground">Top {TOP_N} Risk Factors</h3>
+          <span className="text-xs text-muted-foreground ml-auto">Sorted by severity</span>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {topFactors.map((factor) => (
+            <FactorCard key={factor.id} factor={factor} />
+          ))}
+        </div>
       </div>
     </section>
   );

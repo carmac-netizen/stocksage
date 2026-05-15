@@ -24,7 +24,7 @@ export default function FeaturedInvestors({ investorFilter, searchQuery = "" }: 
       if (!inv.name.toLowerCase().includes(slug)) return false;
     }
     return true;
-  });
+  }).slice(0, 3);
 
   const sectionHeader = (
     <div className="flex items-center justify-between mb-6">

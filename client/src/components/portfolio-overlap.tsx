@@ -58,7 +58,7 @@ export default function PortfolioOverlap() {
     refetchInterval: 2 * 60 * 1000,
   });
 
-  const visibleRows = isPremium ? overlapData : overlapData?.slice(0, 3);
+  const visibleRows = isPremium ? overlapData?.slice(0, 5) : overlapData?.slice(0, 3);
   const lockedRows = isPremium ? [] : (overlapData?.slice(3) ?? []);
 
   return (

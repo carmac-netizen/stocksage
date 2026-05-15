@@ -34,7 +34,7 @@ export default function TrendingStocks({ searchQuery = "", sectorFilter }: Props
     if (q && !s.symbol.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q)) return false;
     if (sectorFilter && sectorFilter !== "all" && s.sector.toLowerCase() !== sectorFilter) return false;
     return true;
-  });
+  }).slice(0, 5);
 
   const sectionHeader = (
     <div className="flex items-center justify-between mb-6">
