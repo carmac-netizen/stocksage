@@ -317,12 +317,22 @@ export default function TradingBotPage() {
   });
 
   const { data: positions = [] } = useQuery<AlpacaPosition[]>({
-    queryKey: [`/api/bot/positions?paper=${viewMode === "paper"}`],
+    queryKey: ["/api/bot/positions", viewMode],
+    queryFn: async () => {
+      const r = await fetch(`/api/bot/positions?paper=${viewMode === "paper"}`);
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    },
     refetchInterval: 30000,
   });
 
   const { data: trades = [] } = useQuery<AlpacaOrder[]>({
-    queryKey: [`/api/bot/orders?paper=${viewMode === "paper"}`],
+    queryKey: ["/api/bot/orders", viewMode],
+    queryFn: async () => {
+      const r = await fetch(`/api/bot/orders?paper=${viewMode === "paper"}`);
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    },
     refetchInterval: 30000,
   });
 
@@ -484,7 +494,7 @@ export default function TradingBotPage() {
   const runtime = status?.runtime;
   const clock = status?.clock;
   const viewAccount = viewMode === "live" ? liveAccount : paperAccount;
-  const account = viewAccount ?? status?.account;
+  const account = viewAccount;
 
   const handleToggleEnabled = (enabled: boolean) => {
     updateConfig.mutate({ enabled });
