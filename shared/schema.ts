@@ -91,6 +91,9 @@ export const botConfig = pgTable("bot_config", {
   // Copied investor strategy: when set, bot only buys stocks held by this investor
   copiedInvestorId: text("copied_investor_id"),
   copiedInvestorName: text("copied_investor_name"),
+  // Options bot capital reserve: equity bot will not use buying power below this floor,
+  // preserving funds for the options bot minimum threshold. 0 = disabled.
+  optionsBotReserveUsd: decimal("options_bot_reserve_usd", { precision: 10, scale: 2 }).notNull().default("2100.00"),
   // SEC EDGAR data refresh tracking — persisted so it survives server restarts
   lastDataRefreshAt: timestamp("last_data_refresh_at"),
   lastDataRefreshResult: text("last_data_refresh_result"),

@@ -185,6 +185,13 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
   const useDollarSizing = config.orderSizeMode === "dollars";
   const orderSizeUsd = parseFloat(String(config.orderSizeUsd ?? "500"));
 
+  // Options bot reserve: keep this floor of buying power untouched
+  const optionsBotReserveUsd = parseFloat(String(config.optionsBotReserveUsd ?? "0")) || 0;
+  const effectiveBuyingPower = Math.max(0, buyingPower - optionsBotReserveUsd);
+  if (optionsBotReserveUsd > 0 && buyingPower <= optionsBotReserveUsd) {
+    console.log(`[bot] options reserve ($${optionsBotReserveUsd}) >= buying power ($${buyingPower.toFixed(2)}) — skipping buys to protect options floor`);
+  }
+
   // Hard-stop if the account itself is blocked
   if (account.account_blocked || account.trading_blocked) {
     const msg = "Account or trading is blocked by Alpaca. Stopping bot scan.";
@@ -264,7 +271,7 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
       const bucketTag = sig.bucket === "momentum" ? "MOMENTUM" : "BUY";
 
       if (useDollarSizing) {
-        const budget = Math.min(orderSizeUsd, buyingPower * 0.95);
+        const budget = Math.min(orderSizeUsd, effectiveBuyingPower * 0.95);
         if (budget < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
         const wholeShares = Math.floor(budget / price);
         if (wholeShares >= 1) {
@@ -289,8 +296,8 @@ export async function runScan(): Promise<{ tradesExecuted: number; message: stri
           });
         }
       } else {
-        const orderValue = Math.min(maxPositionValue, buyingPower * 0.95);
-        if (orderValue < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${buyingPower.toFixed(2)})`); continue; }
+        const orderValue = Math.min(maxPositionValue, effectiveBuyingPower * 0.95);
+        if (orderValue < 1) { errors.push(`Buy ${sig.symbol}: insufficient buying power ($${effectiveBuyingPower.toFixed(2)} effective, $${optionsBotReserveUsd.toFixed(2)} reserved for options)`); continue; }
         // Use notional order so Alpaca fills the exact percentage slice using
         // fractional shares — no position is skipped due to share price.
         orderQtyLabel = `$${orderValue.toFixed(2)} notional`;

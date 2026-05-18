@@ -45,6 +45,7 @@ interface BotConfig {
   lastScanAt: string | null;
   copiedInvestorId: string | null;
   copiedInvestorName: string | null;
+  optionsBotReserveUsd: string;
 }
 
 interface BotStatus {
@@ -943,6 +944,44 @@ export default function TradingBotPage() {
                       </div>
                     ))}
                   </div>
+                  {/* Options bot reserve progress bar */}
+                  {(() => {
+                    const reserve = parseFloat(config?.optionsBotReserveUsd ?? "0") || 0;
+                    if (reserve <= 0) return null;
+                    const equity = parseFloat(account.equity);
+                    const pct = Math.min(100, (equity / reserve) * 100);
+                    const reached = equity >= reserve;
+                    return (
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <div className="flex items-center gap-1.5 text-muted-foreground">
+                            <Zap className="h-3 w-3 text-purple-400" />
+                            <span>Options bot threshold</span>
+                          </div>
+                          <span className={reached ? "text-purple-400 font-semibold" : "text-muted-foreground"}>
+                            {fmtMoney(equity)} / {fmtMoney(reserve)}
+                            {reached && " ✓ Ready"}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${reached ? "bg-purple-500" : "bg-purple-700/60"}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        {!reached && (
+                          <p className="text-[10px] text-muted-foreground mt-1">
+                            {fmtMoney(reserve - equity)} more to unlock options spreads · equity bot trading freely until then
+                          </p>
+                        )}
+                        {reached && (
+                          <p className="text-[10px] text-purple-400/80 mt-1">
+                            Reserve protected — equity bot only trades buying power above {fmtMoney(reserve)}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </CardContent>
               </Card>
             </>
@@ -1193,6 +1232,31 @@ export default function TradingBotPage() {
               </TabsList>
               <TabsContent value="core" className="p-6 space-y-6 mt-0">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              {/* Options bot reserve */}
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="optionsBotReserveUsd" className="flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5 text-purple-400" />
+                  Options bot capital reserve ($)
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                  <Input
+                    id="optionsBotReserveUsd"
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={form.optionsBotReserveUsd ?? ""}
+                    onChange={(e) => setForm({ ...form, optionsBotReserveUsd: e.target.value })}
+                    className="pl-7"
+                    data-testid="input-options-reserve"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The equity bot won't use buying power below this floor — keeping it available for options spreads. Set to <strong>$2,100</strong> to protect your options bot threshold. Set to 0 to disable.
+                </p>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="maxPositions">Max concurrent positions</Label>
                 <Input
