@@ -531,7 +531,7 @@ export default function TradingBotPage() {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <Header />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 pb-24 md:pb-16">
           <div className="max-w-2xl mx-auto text-center space-y-8">
             {/* Lock icon + heading */}
             <div className="flex flex-col items-center gap-4">
@@ -601,7 +601,7 @@ export default function TradingBotPage() {
     <div className="min-h-screen bg-background text-foreground">
       <Header />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8 space-y-6">
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">

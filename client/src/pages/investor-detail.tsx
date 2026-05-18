@@ -94,7 +94,7 @@ export default function InvestorDetail() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
           <div className="animate-pulse space-y-6">
             <div className="h-8 bg-muted rounded w-40" />
             <div className="h-48 bg-muted rounded-xl" />
@@ -113,7 +113,7 @@ export default function InvestorDetail() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
           <Card>
             <CardContent className="p-8 text-center">
               <h1 className="text-2xl font-bold text-foreground mb-4">Investor Not Found</h1>
@@ -148,7 +148,7 @@ export default function InvestorDetail() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
 
         {/* Back nav */}
         <Link href="/investors">

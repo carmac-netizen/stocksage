@@ -1,8 +1,7 @@
-import { Menu, LogIn, LogOut, Crown } from "lucide-react";
+import { LogIn, LogOut, Crown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -35,16 +34,17 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-4">
-            <Link href="/">
-              <div className="flex items-center space-x-2.5 cursor-pointer group">
-                <img src="/logo.png" alt="StockSage" className="w-9 h-9 object-contain" />
-                <span className="text-xl font-bold text-foreground tracking-tight">StockSage</span>
-              </div>
-            </Link>
-          </div>
+        <div className="flex justify-between items-center h-14 md:h-16">
 
+          {/* Logo */}
+          <Link href="/">
+            <div className="flex items-center space-x-2.5 cursor-pointer">
+              <img src="/logo.png" alt="StockSage" className="w-8 h-8 md:w-9 md:h-9 object-contain" />
+              <span className="text-lg md:text-xl font-bold text-foreground tracking-tight">StockSage</span>
+            </div>
+          </Link>
+
+          {/* Desktop nav */}
           <nav className="hidden md:flex items-center space-x-8">
             {navItems.map((item) => (
               <Link
@@ -64,22 +64,26 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center space-x-3">
-            {/* Show Crown badge if premium, otherwise show upgrade button */}
+          {/* Right actions */}
+          <div className="flex items-center gap-2 md:gap-3">
+            {/* Premium badge / upgrade button — desktop shows full, mobile shows icon-only */}
             {isPremium ? (
-              <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1.5 px-2.5 py-1 text-xs font-semibold">
+              <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1.5 px-2 md:px-2.5 py-1 text-xs font-semibold">
                 <Crown className="h-3.5 w-3.5" />
-                Premium
+                <span className="hidden sm:inline">Premium</span>
               </Badge>
             ) : (
               <Button
                 onClick={() => promptUpgrade("Unlock the full StockSage research toolkit.")}
-                className="bg-primary/20 hover:bg-primary/30 text-primary border border-primary/40 text-sm font-semibold"
+                size="sm"
+                className="bg-primary/20 hover:bg-primary/30 text-primary border border-primary/40 text-xs md:text-sm font-semibold h-8 px-2.5 md:h-9 md:px-4"
               >
-                Get Premium
+                <Crown className="h-3.5 w-3.5 md:mr-1.5 text-amber-400" />
+                <span className="hidden sm:inline">Get Premium</span>
               </Button>
             )}
 
+            {/* Auth */}
             {!isLoading && (
               isAuthenticated && user ? (
                 <DropdownMenu>
@@ -101,10 +105,12 @@ export default function Header() {
                       {user.email && (
                         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                       )}
-                      <Badge className="mt-1.5 bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1 px-1.5 py-0.5 text-xs">
-                        <Crown className="h-3 w-3" />
-                        Premium
-                      </Badge>
+                      {isPremium && (
+                        <Badge className="mt-1.5 bg-amber-500/20 text-amber-400 border border-amber-500/40 gap-1 px-1.5 py-0.5 text-xs">
+                          <Crown className="h-3 w-3" />
+                          Premium
+                        </Badge>
+                      )}
                     </div>
                     <DropdownMenuSeparator className="bg-border" />
                     <DropdownMenuItem asChild>
@@ -116,53 +122,14 @@ export default function Header() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-2">
+                <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-1.5 h-8 px-2 md:h-9 md:px-3">
                   <a href="/api/login">
                     <LogIn className="h-4 w-4" />
-                    Sign in
+                    <span className="hidden sm:inline text-sm">Sign in</span>
                   </a>
                 </Button>
               )
             )}
-
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden text-muted-foreground hover:text-foreground">
-                  <Menu className="h-5 w-5" />
-                  <span className="sr-only">Toggle menu</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-card border-border">
-                <nav className="flex flex-col space-y-4 mt-8">
-                  {navItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`text-lg transition-colors ${
-                        location === item.href
-                          ? "text-primary font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                  <div className="pt-4 border-t border-border">
-                    {isAuthenticated ? (
-                      <a href="/api/logout" className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-lg">
-                        <LogOut className="h-5 w-5" />
-                        Sign out
-                      </a>
-                    ) : (
-                      <a href="/api/login" className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-lg">
-                        <LogIn className="h-5 w-5" />
-                        Sign in
-                      </a>
-                    )}
-                  </div>
-                </nav>
-              </SheetContent>
-            </Sheet>
           </div>
         </div>
       </div>

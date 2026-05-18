@@ -15,6 +15,7 @@ import InvestorsPage from "@/pages/investors";
 import TopPicksPage from "@/pages/top-picks";
 import WatchlistPage from "@/pages/watchlist";
 import NotFound from "@/pages/not-found";
+import BottomNav from "@/components/bottom-nav";
 
 function Router() {
   return (
@@ -41,6 +42,7 @@ function App() {
             <AchievementToast />
             <PremiumModal />
             <Router />
+            <BottomNav />
           </InvestorProfileProvider>
         </PremiumProvider>
       </TooltipProvider>

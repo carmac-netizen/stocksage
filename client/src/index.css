@@ -54,7 +54,14 @@
     background-color: hsl(220, 28%, 10%);
     color: hsl(216, 24%, 88%);
     @apply font-sans antialiased;
+    /* Prevent content from hiding behind iOS home bar */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+}
+
+/* Bottom nav safe-area support */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ═══════════════════════════════════════════
